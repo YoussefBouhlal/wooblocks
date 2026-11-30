@@ -20,6 +20,10 @@ _Avoid_: Parent theme
 The storefront appearance supplied by WooBlocks before a merchant customizes it, distinct from their saved design choices.
 _Avoid_: Merchant styling, customized storefront
 
+**Bundled resource**:
+Material distributed with WooBlocks, including its code, layouts, fonts, and screenshot. Merchant uploads, separately installed WordPress or WooCommerce assets, and development-only dependencies are not bundled resources.
+_Avoid_: Merchant media, installed dependency, development tooling
+
 **Shipped template**:
 A page layout supplied by WooBlocks before a merchant customizes it.
 _Avoid_: Saved template, merchant layout
