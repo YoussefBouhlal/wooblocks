@@ -34,6 +34,14 @@ All published Latin, Latin Extended, and Vietnamese subsets are included, with t
 
 Font copyrights, upstream sources, and redistribution terms are recorded in readme.txt. Each family has its unmodified SIL Open Font License 1.1 notice under assets/fonts; assets/fonts/SOURCES.json records the download sources and SHA-256 hashes. The bundled fonts remain under the OFL, independently of the theme's GPL license. They are distributed without theme-specific modifications or renaming.
 
+## Resource Credits And Release Clearance
+
+readme.txt contains the grouped inventory of all 62 files in the current CI theme copy, resource credits, and provenance findings from the 2026-11-30 audit. All 15 font-file and license-notice hashes match assets/fonts/SOURCES.json. OFL is accepted under the Theme Directory's bundled-font rules; that does not mean the font license becomes GPL.
+
+The scoped resource-credit task is complete on the recorded declarations and user confirmations. On 2026-11-30 the user confirmed that they created the storefront prototype/copy or obtained redistribution/modification permission, and that the screenshot was captured by them or an agent working for them from the local storefront. These are user-reported provenance confirmations, not independently verified ownership or capture records; readme.txt preserves their scope.
+
+With user approval, assets/js/gallery-motion.js is conservatively credited as a WooCommerce adaptation under GPLv3 or later; its notice records WooBlocks modifications without claiming a proven historical source version. Executable source is unchanged. assets/licenses contains verbatim local WordPress GPLv2 and WooCommerce GPLv3 license documents with their notices. These are included automatically by the CI assets copy. The theme's GPLv2-or-later declaration for its other contributions does not offer GPLv2-only permission for the bridge; distributions including it must honor its GPLv3-or-later terms. Fonts retain OFL. No resource was removed or replaced. Reconcile the inventory and notices against the separately planned extracted release ZIP; scoped completion is not legal certification or overall release clearance.
+
 ## Editable Storefront
 
 Default 404, general-search, and publishing empty-state messages use the theme's `wooblocks` translation domain, including search-form labels. Search-result headings supplied by WordPress and commerce text supplied by WooCommerce retain their own translations. Saved Site Editor templates override theme defaults and are not migrated or reset; previously saved templates may retain their original English text.

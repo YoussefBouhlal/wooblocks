@@ -1,3 +1,22 @@
+/**
+ * Reduced-motion gallery bridge, conservatively credited as a WooCommerce adaptation.
+ *
+ * WooCommerce - eCommerce for WordPress.
+ * Copyright 2015 by the contributors; Copyright (c) 2015 WooThemes.
+ * Includes upstream notice: Jigoshop, Copyright (c) 2011 Jigowatt Ltd.
+ * Source reference: WooCommerce assets/js/frontend/single-product.js,
+ * ProductGallery.prototype.openPhotoswipe (https://github.com/woocommerce/woocommerce).
+ * The installed 11.3.1 copy is a comparison reference, not a proven original version.
+ *
+ * WooBlocks modifications: Copyright 2026 Youssef Bouhlal.
+ * Modified 2026-11-25: reduced-motion interception, zero-duration gallery/zoom
+ * animations, and native focus/video synchronization. Notice added 2026-11-30.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Distributed without warranty; see ../licenses/WooCommerce-GPL-3.0.txt
+ * for the retained upstream notices and complete GNU GPL version 3 text.
+ */
+
 ( () => {
 	const motion = window.matchMedia( '(prefers-reduced-motion: reduce)' );
 
