@@ -114,12 +114,171 @@ function wooblocks_render_account_shortcode( $block_content, $block ) {
 	}
 
 	if ( ! shortcode_exists( 'woocommerce_my_account' ) ) {
-		return '';
+		return wooblocks_shopping_unavailable();
 	}
 
 	return do_shortcode( '[woocommerce_my_account]' );
 }
 add_filter( 'render_block_core/shortcode', 'wooblocks_render_account_shortcode', 10, 2 );
+
+/**
+ * Use publishing layouts for shipped templates without WooCommerce.
+ *
+ * @param WP_Block_Template|null $template      Resolved block template.
+ * @param string                 $id            Template identifier.
+ * @param string                 $template_type Template post type.
+ * @return WP_Block_Template|null
+ */
+function wooblocks_fallback_template( $template, $id = '', $template_type = 'wp_template' ) {
+	if ( class_exists( 'WooCommerce' ) || 'wp_template' !== $template_type || ! $template || 'theme' !== $template->source ) {
+		return $template;
+	}
+
+	if ( 'front-page' === $template->slug ) {
+		$fallback_slug = 'page' === get_option( 'show_on_front' ) ? 'page' : 'index';
+	} elseif ( 'account' === $template->slug ) {
+		$fallback_slug = 'page';
+	} else {
+		return $template;
+	}
+
+	$fallback = get_block_template( get_stylesheet() . '//' . $fallback_slug, 'wp_template' );
+	if ( $fallback ) {
+		$template          = clone $template;
+		$template->content = $fallback->content;
+	}
+
+	return $template;
+}
+add_filter( 'get_block_template', 'wooblocks_fallback_template', 10, 3 );
+add_filter( 'get_block_file_template', 'wooblocks_fallback_template', 10, 3 );
+
+/**
+ * Apply the fallback during template hierarchy resolution as well as lookups.
+ *
+ * @param WP_Block_Template[] $templates     Matching templates.
+ * @param array               $query         Template query.
+ * @param string              $template_type Template post type.
+ * @return WP_Block_Template[]
+ */
+function wooblocks_fallback_templates( $templates, $query, $template_type ) {
+	if ( 'wp_template' !== $template_type ) {
+		return $templates;
+	}
+	return array_map( 'wooblocks_fallback_template', $templates );
+}
+add_filter( 'get_block_templates', 'wooblocks_fallback_templates', 10, 3 );
+
+/**
+ * Explain unavailable shopping without linking the homepage to itself.
+ *
+ * @return string
+ */
+function wooblocks_shopping_unavailable() {
+	$message = '<span class="wooblocks-shopping-unavailable">' . esc_html__( 'Shopping is currently unavailable.', 'wooblocks' );
+	if ( ! is_front_page() ) {
+		$message .= ' <a href="' . esc_url( home_url( '/' ) ) . '">' . esc_html__( 'Return to homepage', 'wooblocks' ) . '</a>';
+	}
+	return $message . '</span>';
+}
+
+/**
+ * Stop unavailable commerce roots before their saved children render.
+ *
+ * @param string|null $pre_render Existing render override.
+ * @param array       $block      Parsed block data.
+ * @return string|null
+ */
+function wooblocks_fallback_block( $pre_render, $block ) {
+	if ( null !== $pre_render || class_exists( 'WooCommerce' ) || is_admin() ) {
+		return $pre_render;
+	}
+
+	$name = $block['blockName'] ?? '';
+	if ( 0 !== strpos( $name, 'woocommerce/' ) ) {
+		return $pre_render;
+	}
+
+	if ( in_array( $name, array( 'woocommerce/cart', 'woocommerce/checkout', 'woocommerce/my-account' ), true ) ) {
+		return wooblocks_shopping_unavailable();
+	}
+	if ( 'woocommerce/classic-shortcode' === $name && in_array( $block['attrs']['shortcode'] ?? 'cart', array( 'cart', 'checkout', 'my_account' ), true ) ) {
+		return wooblocks_shopping_unavailable();
+	}
+
+	return '';
+}
+add_filter( 'pre_render_block', 'wooblocks_fallback_block', 10, 2 );
+
+/**
+ * Replace known legacy commerce shortcodes without touching other content.
+ *
+ * @param string $content Content containing legacy shortcodes.
+ * @return string
+ */
+function wooblocks_fallback_shortcodes( $content ) {
+	if ( class_exists( 'WooCommerce' ) || is_admin() ) {
+		return $content;
+	}
+
+	$shortcodes = array(
+		'product',
+		'product_page',
+		'product_category',
+		'product_categories',
+		'add_to_cart',
+		'add_to_cart_url',
+		'products',
+		'recent_products',
+		'sale_products',
+		'best_selling_products',
+		'top_rated_products',
+		'featured_products',
+		'product_attribute',
+		'related_products',
+		'shop_messages',
+		'woocommerce_messages',
+		'woocommerce_order_tracking',
+		'woocommerce_cart',
+		'woocommerce_checkout',
+		'woocommerce_my_account',
+	);
+
+	return preg_replace_callback(
+		'/' . get_shortcode_regex( $shortcodes ) . '/s',
+		function ( $matches ) {
+			if ( '[' === $matches[1] && ']' === $matches[6] ) {
+				return $matches[0];
+			}
+			return in_array( $matches[2], array( 'woocommerce_cart', 'woocommerce_checkout', 'woocommerce_my_account', 'woocommerce_order_tracking' ), true ) ? wooblocks_shopping_unavailable() : '';
+		},
+		$content
+	);
+}
+add_filter( 'the_content', 'wooblocks_fallback_shortcodes', 12 );
+add_filter( 'render_block_core/shortcode', 'wooblocks_fallback_shortcodes', 20 );
+
+/**
+ * Keep assigned store pages understandable even when their content is empty.
+ *
+ * @param string $content Rendered page content.
+ * @return string
+ */
+function wooblocks_fallback_store_page( $content ) {
+	if ( class_exists( 'WooCommerce' ) || is_admin() || ! is_singular( 'page' ) || get_the_ID() !== get_queried_object_id() ) {
+		return $content;
+	}
+
+	$page_id   = get_queried_object_id();
+	$store_ids = array_map( 'absint', array( get_option( 'woocommerce_shop_page_id' ), get_option( 'woocommerce_cart_page_id' ), get_option( 'woocommerce_checkout_page_id' ), get_option( 'woocommerce_myaccount_page_id' ) ) );
+	$is_store  = in_array( $page_id, $store_ids, true ) || 'account' === get_page_template_slug( $page_id );
+	if ( 0 < $page_id && $is_store && false === strpos( $content, 'wooblocks-shopping-unavailable' ) ) {
+		$content .= wooblocks_shopping_unavailable();
+	}
+
+	return $content;
+}
+add_filter( 'the_content', 'wooblocks_fallback_store_page', 13 );
 
 /**
  * Group the editable storefront patterns.
