@@ -20,6 +20,10 @@ _Avoid_: Parent theme
 The storefront appearance supplied by WooBlocks before a merchant customizes it, distinct from their saved design choices.
 _Avoid_: Merchant styling, customized storefront
 
+**Non-commerce fallback**:
+The site's publishing experience when WooCommerce is unavailable, with shopping unavailable rather than simulated or redirected to another store.
+_Avoid_: Demo store, replacement checkout
+
 **Bundled resource**:
 Material distributed with WooBlocks, including its code, layouts, fonts, and screenshot. Merchant uploads, separately installed WordPress or WooCommerce assets, and development-only dependencies are not bundled resources.
 _Avoid_: Merchant media, installed dependency, development tooling

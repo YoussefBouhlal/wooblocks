@@ -10,6 +10,10 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 A standalone editorial fashion block theme with native WooCommerce support.
 WooCommerce must be installed and configured separately for commerce.
+Without WooCommerce, the shipped homepage displays configured static page
+content or recent posts. Recognizable commerce blocks and legacy shortcodes
+are suppressed, with shopping-unavailable messages for store interfaces.
+Saved layouts retain precedence; custom shopping copy and links are not rewritten.
 See README.md for setup, development checks, and the functional launch checklist.
 
 == Copyright ==

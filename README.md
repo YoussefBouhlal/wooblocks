@@ -8,7 +8,7 @@ A standalone WordPress block theme for an editorial fashion storefront, with mer
 - A current WooCommerce installation for commerce. WooCommerce is not bundled or installed automatically.
 - Products, categories, shipping, taxes, and payment gateways configured in WooCommerce.
 
-The theme can be edited without WooCommerce. Commerce is unavailable until that dependency is installed. SureCart is not a replacement for this theme's WooCommerce integration.
+The theme works as a publishing site without WooCommerce. Commerce is unavailable until that dependency is installed. SureCart is not a replacement for this theme's WooCommerce integration.
 
 ## Setup
 
@@ -16,13 +16,21 @@ The theme can be edited without WooCommerce. Commerce is unavailable until that 
 2. Install/configure WooCommerce separately. Use its setup tools to create and assign Shop, Cart, Checkout, and My account pages. Keep the Cart and Checkout blocks supplied by WooCommerce in their respective page content.
 3. Assign the **Commerce page** template to Cart and Checkout for a wide layout. This works with custom page slugs and translated page names. The template renders existing page content; it does not create a second cart or checkout. It also preserves checkout endpoints, including order payment and order received.
 4. Keep the My account page's WooCommerce content and assign Commerce page, or assign **Customer account** to render WooCommerce's account shortcode from the template. Do not insert an additional account shortcode when using Customer account. WooCommerce handles sign-in, registration settings, orders, addresses, and account endpoints.
-5. Open Appearance > Editor > Templates > Front Page. This template takes precedence over static front-page content; edit it in the Site Editor. The blog continues to use the index template when assigned a separate posts page.
+5. With WooCommerce active, open Appearance > Editor > Templates > Front Page. This storefront template takes precedence over static front-page content; edit it in the Site Editor. Without WooCommerce, the shipped homepage displays the configured static page content or the recent-posts layout instead. The blog continues to use the index template when assigned a separate posts page.
 6. Set the Site Title under Settings > General, then edit the header and footer template parts. Add an optional Site Logo, customize the footer content, and save the Navigation block. Its starter Shop submenu includes up to six populated top-level product categories available when the pattern is first resolved. Saved menus are editor-owned snapshots, not continuously synchronized category lists.
 7. Replace the footer Page List with selected Navigation links before launch if not every published page belongs in the footer. Add real policy and contact pages; the theme does not invent them.
 
 The default header displays the Site Title alongside the optional Site Logo, linking both to the homepage. An unset logo adds no visible placeholder; a blank Site Title adds no fallback text. WooBlocks remains the theme name, not the merchant's default wordmark. Saved Site Editor header customizations override theme-file defaults and are not reset by theme updates; existing customized headers may need their fixed wordmark replaced manually with a Site Title block.
 
 No pages, products, settings, menu records, coupons, or users are created by this theme. There are no activation migrations or external network requests in theme code.
+
+## Without WooCommerce
+
+The shipped homepage uses the publishing page layout for a configured static homepage, or the index layout with its inherited posts query, pagination, and empty state for recent posts. It does not show the default storefront promotions, departments, product sections, or shopping FAQs. The shipped Customer account layout falls back to page content so non-commerce content remains available.
+
+On the frontend, identifiable WooCommerce blocks are suppressed before their saved child markup renders. Cart, checkout, and classic shopping blocks show a translated shopping-unavailable message instead. Known WooCommerce shortcodes receive the same protection, including attributes and legacy content; unrelated and explicitly escaped shortcodes are left alone. Assigned Shop, Cart, Checkout, and My account pages, plus pages using Customer account, receive a message if their rendered content does not already contain one. Other page content is retained. The message links home except when already on the homepage, including when a store page is the configured homepage.
+
+Saved templates keep precedence, and no page, menu, template, or plugin setting is rewritten. Recognizable commerce blocks inside saved layouts receive frontend protection, but custom promotional copy, core blocks, and manually authored shopping links are not inferred or rewritten. Saved homepage layouts therefore do not automatically become publishing homepages. The footer Page List can still link to published store pages; review navigation before launch. Reactivating WooCommerce bypasses these runtime fallbacks.
 
 ## Photography And Fonts
 
