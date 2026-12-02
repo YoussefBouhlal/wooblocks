@@ -32,6 +32,14 @@ On the frontend, identifiable WooCommerce blocks are suppressed before their sav
 
 Saved templates keep precedence, and no page, menu, template, or plugin setting is rewritten. Recognizable commerce blocks inside saved layouts receive frontend protection, but custom promotional copy, core blocks, and manually authored shopping links are not inferred or rewritten. Saved homepage layouts therefore do not automatically become publishing homepages. The footer Page List can still link to published store pages; review navigation before launch. Reactivating WooCommerce bypasses these runtime fallbacks.
 
+## Publishing Content
+
+The shipped posts index, publishing archives, and general-search results inherit WordPress's query and listing pagination. Each has a translated empty state. The 404 layout provides general-search recovery. With WooCommerce active, the header search is product-specific; the search forms in the general-search and 404 layouts search site content.
+
+Ordinary post/page layouts retain native password protection and Post Content rendering. Use the editor's Page Break block for content pagination. In the installed WordPress renderer, bare legacy `<!--nextpage-->` markers split content but do not trigger the Post Content block's navigation; WooBlocks does not add a legacy compatibility workaround. Review or convert such content before launch. Post discussions retain native protection and discussion pagination; the no-title page layout intentionally omits the page heading. Saved layouts are not migrated.
+
+The 2026-12-02 publishing pass combined in-memory checks and public-content sampling with a subsequently approved disposable-content browser pass at measured 1280px and 390px. The follow-up verified a separate posts index, populated category/tag archives, wrong/correct password submissions on protected posts/pages, native Page Break sections, and multi-page discussions. All disposable content was deleted and reading/discussion settings independently verified as restored. The initial empty archive lacked its message because the new pattern was absent from the live registry, consistent with cached theme pattern discovery. The registry subsequently included it before an explicit cache deletion was needed. An approved empty/populated archive retest passed at both widths, and its disposable category was deleted with settings unchanged. The user confirmed the remaining screen-reader checks on 2026-12-02; those manual results are user-reported, not independently observed. The agreed shipped-defaults publishing check is complete. PRODUCTION-TODO.md records the evidence and limitations; legacy-marker compatibility and the separate fresh-install, cross-version, and Site Editor persistence tasks retain their limits.
+
 ## Photography And Fonts
 
 Editorial photography is not bundled. Hero, department, and story sections use editable Cover blocks with reserved space and no image URLs. They are intentionally unassigned. Select your licensed images in the editor, choose focal points, and check text contrast. Use informative alt text where the image adds content; decorative background photography can use empty alt text.
@@ -44,7 +52,7 @@ Font copyrights, upstream sources, and redistribution terms are recorded in read
 
 ## Resource Credits And Release Clearance
 
-readme.txt contains the grouped inventory of all 62 files in the current CI theme copy, resource credits, and provenance findings from the 2026-11-30 audit. All 15 font-file and license-notice hashes match assets/fonts/SOURCES.json. OFL is accepted under the Theme Directory's bundled-font rules; that does not mean the font license becomes GPL.
+readme.txt contains the grouped inventory of all 63 files in the current CI theme copy, resource credits, and provenance findings from the 2026-11-30 audit, with the archive empty-state pattern added on 2026-12-02. All 15 font-file and license-notice hashes match assets/fonts/SOURCES.json. OFL is accepted under the Theme Directory's bundled-font rules; that does not mean the font license becomes GPL.
 
 The scoped resource-credit task is complete on the recorded declarations and user confirmations. On 2026-11-30 the user confirmed that they created the storefront prototype/copy or obtained redistribution/modification permission, and that the screenshot was captured by them or an agent working for them from the local storefront. These are user-reported provenance confirmations, not independently verified ownership or capture records; readme.txt preserves their scope.
 

@@ -37,9 +37,11 @@ This is not independent rights verification or overall release clearance.
 
 A bundled resource is material distributed with WooBlocks. This provisional
 inventory follows the source-only theme copy in .github/workflows/checks.yml,
-not a release ZIP manifest. It covers 62 files, grouped below. Reconcile it
+not a release ZIP manifest. It covers 63 files, grouped below. Reconcile it
 with the actual extracted release ZIP before submission; additions need credits
 and a source/license check of their own. Font credits follow this inventory.
+Updated 2026-12-02 to include the archive empty-state pattern, authored for
+WooBlocks under the theme terms below; no external material was added.
 
 Theme source and documentation:
 Files: functions.php, style.css, theme.json, README.md, readme.txt.
@@ -81,7 +83,7 @@ Declared copyright/license: theme terms above; the storefront-design rights
 confirmation is recorded below.
 
 Patterns:
-Files under patterns/: 404-content.php, account.php, catalog.php,
+Files under patterns/: 404-content.php, account.php, archive-no-results.php, catalog.php,
 categories.php, comments.php, faq.php, footer.php, header.php, hero.php,
 index-heading.php, index-no-results.php, new-arrivals.php, promotion.php,
 search-form.php, search-no-results.php, story.php.
