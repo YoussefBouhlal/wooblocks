@@ -76,6 +76,34 @@ _Avoid_: Administrator account, guest session
 The comments and replies associated with a blog post, distinct from reviews of a product.
 _Avoid_: Product reviews
 
+**Posts index**:
+The site's recent-posts listing, whether presented on the homepage or on a separate posts page.
+_Avoid_: Catalog, publishing archive
+
+**Publishing archive**:
+A listing of posts grouped by category, tag, author, or publication date, distinct from a product listing.
+_Avoid_: Catalog archive, posts index
+
+**General search**:
+A search of site content, distinct from a search limited to products.
+_Avoid_: Product search, catalog search
+
+**Listing pagination**:
+Navigation between successive pages of a posts index, publishing archive, or search results.
+_Avoid_: Content pagination, discussion pagination
+
+**Content pagination**:
+Navigation between sections of one post or page separated by page breaks.
+_Avoid_: Listing pagination, discussion pagination
+
+**Discussion pagination**:
+Navigation between pages of comments within one post discussion.
+_Avoid_: Content pagination, listing pagination
+
+**Protected content**:
+A post or page whose body requires a shared password to read, distinct from customer-account sign-in.
+_Avoid_: Private account content, customer authentication
+
 **Closed discussion**:
 A post discussion that no longer accepts new comments or replies. Its existing comments remain part of the discussion.
 _Avoid_: Deleted discussion, hidden discussion
