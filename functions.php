@@ -289,22 +289,38 @@ function wooblocks_register_pattern_category() {
 add_action( 'init', 'wooblocks_register_pattern_category' );
 
 /**
+ * Resolve a publicly available assigned store page.
+ *
+ * @param string $page WooCommerce page name.
+ * @return string Page URL, or an empty string when unavailable.
+ */
+function wooblocks_store_page_url( $page ) {
+	if ( ! function_exists( 'wc_get_page_id' ) ) {
+		return '';
+	}
+	$page_id = wc_get_page_id( $page );
+	$post    = 0 < $page_id ? get_post( $page_id ) : null;
+	if ( ! $post || 'page' !== $post->post_type || ! is_post_publicly_viewable( $post ) || '' !== $post->post_password ) {
+		return '';
+	}
+	$url = get_permalink( $post );
+	return $url ? $url : '';
+}
+
+/**
  * Resolve the configured shop without assuming a permalink structure.
  *
- * @return string Shop URL, or the homepage before store setup.
+ * @return string Shop URL, or an empty string before store setup.
  */
 function wooblocks_shop_url() {
-	if ( function_exists( 'wc_get_page_id' ) && 0 < wc_get_page_id( 'shop' ) ) {
-		return get_permalink( wc_get_page_id( 'shop' ) );
-	}
-	return home_url( '/' );
+	return wooblocks_store_page_url( 'shop' );
 }
 
 /**
  * Resolve an existing category, falling back to the configured shop.
  *
  * @param string $slug Product category slug.
- * @return string Category or shop URL.
+ * @return string Category or shop URL, or an empty string when unavailable.
  */
 function wooblocks_category_url( $slug ) {
 	if ( taxonomy_exists( 'product_cat' ) ) {
