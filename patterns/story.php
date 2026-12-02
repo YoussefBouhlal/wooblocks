@@ -8,6 +8,7 @@
  */
 
 defined( 'ABSPATH' ) || exit;
+$wooblocks_shop_url = wooblocks_shop_url();
 ?>
 <!-- wp:group {"align":"full","className":"wooblocks-story","backgroundColor":"navy","layout":{"type":"constrained"}} -->
 <div class="wp-block-group alignfull wooblocks-story has-navy-background-color has-background">
@@ -27,7 +28,9 @@ defined( 'ABSPATH' ) || exit;
 			<!-- wp:paragraph {"fontFamily":"script","fontSize":"x-large"} --><p class="has-script-font-family has-x-large-font-size"><?php esc_html_e( 'The introduction', 'wooblocks' ); ?></p><!-- /wp:paragraph -->
 			<!-- wp:heading --><h2 class="wp-block-heading"><?php esc_html_e( 'The essence of WooBlocks harmony', 'wooblocks' ); ?></h2><!-- /wp:heading -->
 			<!-- wp:paragraph --><p><?php esc_html_e( 'Great style goes beyond a single season. Explore classic silhouettes, expressive colour, and a fresh perspective on everyday dressing.', 'wooblocks' ); ?></p><!-- /wp:paragraph -->
-			<!-- wp:buttons --><div class="wp-block-buttons"><!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( wooblocks_shop_url() ); ?>"><?php esc_html_e( 'Explore the collection', 'wooblocks' ); ?></a></div><!-- /wp:button --></div><!-- /wp:buttons -->
+			<?php if ( $wooblocks_shop_url ) : ?>
+			<!-- wp:buttons --><div class="wp-block-buttons"><!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( $wooblocks_shop_url ); ?>"><?php esc_html_e( 'Explore the collection', 'wooblocks' ); ?></a></div><!-- /wp:button --></div><!-- /wp:buttons -->
+			<?php endif; ?>
 		</div>
 		<!-- /wp:column -->
 	</div>

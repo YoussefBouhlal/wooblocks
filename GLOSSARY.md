@@ -48,6 +48,10 @@ _Avoid_: Demo collection
 A named grouping of products used for browsing the catalog.
 _Avoid_: Page, editorial section
 
+**Store page**:
+A page assigned to the Shop, Cart, Checkout, or My account role in the store, distinct from its title, address, or visual layout.
+_Avoid_: Commerce page template, product category
+
 **Cart**:
 The customer's current selection of products and quantities before an order is placed.
 _Avoid_: Order
