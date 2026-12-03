@@ -108,9 +108,9 @@ Primary source URLs:
 
 1. If pursuing 10.0.0 further, compare supported historical WordPress combinations
    before attributing its theme-independent focus failure to a specific component.
-2. Decide whether to accept the independently attributed 11.0.0 setup notice as
-   a separate exact-version known issue. Until approved, it must still fail.
-   Do not generalize the baseline exception.
+2. Run 11.0.0 with its separately approved exact-version setup known issue.
+   The approval and local checks below do not replace a fresh workflow run.
+   Do not generalize either approved exception.
 3. Locate the introduction of `useLabel`, then inspect actual label rendering,
    gallery bridge APIs, Legacy Template, block schemas, and saved editor behavior
    around the resulting candidate boundary.
@@ -153,3 +153,20 @@ Primary run evidence (artifacts expire after 14 days):
 - https://github.com/YoussefBouhlal/wooblocks/actions/runs/47125434745
 - https://github.com/YoussefBouhlal/wooblocks/actions/runs/47126154049
 - https://github.com/YoussefBouhlal/wooblocks/actions/runs/47128120192
+
+## Separately Approved 11.0.0 Setup Known Issue
+
+On 2026-12-03, the user approved a separate exception for WooCommerce 11.0.0
+on WordPress 7.1.5 / PHP 8.3.x, identified as wc-11.0.0-jetpack-setup-i18n.
+The independent attribution above remains the basis for this decision. Retained
+phase logs from runs 47110242174 and 47122568427 each contain exactly one
+matching activation-phase notice, an empty pre-activation log, and no later PHP
+entries. The original classifier rejected both; the approved change accepts
+that exact signature without changing the logs, platform pins, or workflow.
+
+Both accepted versions exercise the full boundary suite: 38 tests pass, including
+rejection of 10.0.0, adjacent/intermediate releases, other platforms, duplicates,
+changed signatures, wrong phases, unexpected entries, and inconsistent snapshots.
+The JSON identifier and Actions warning distinguish 11.0.0 from 11.3.1.
+This is pass with known issue, not a clean upstream pass. A fresh overall run
+is still required; no minimum supported version or full acceptance is declared.
