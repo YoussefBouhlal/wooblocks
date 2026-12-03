@@ -76,37 +76,14 @@ async function main() {
 			.and( page.locator( '.wc-block-mini-cart__drawer' ) );
 		await expect( drawer ).toBeVisible();
 		await expect( drawer ).toContainText( 'Screening shirt' );
-		await page.evaluate( () => {
-			const root = document.querySelector(
-				'.wc-block-mini-cart__drawer'
-			);
-			const state = () => ( {
-				tag: root.ownerDocument.activeElement?.tagName,
-				className: root.ownerDocument.activeElement?.className,
-				inside: Boolean(
-					root.ownerDocument.activeElement?.closest(
-						'.wc-block-mini-cart__drawer'
-					)
-				),
-			} );
-			window.wooblocksScreenProbe = { before: state(), keys: [] };
-			document.addEventListener( 'keydown', ( event ) => {
-				if ( event.key === 'Escape' ) {
-					window.wooblocksScreenProbe.keys.push( {
-						...state(),
-						code: event.code,
-						prevented: event.defaultPrevented,
-					} );
-				}
-			} );
-		} );
-		await page.keyboard.press( 'Escape' );
-		writeFileSync(
-			join( output, 'drawer-probe.json' ),
-			JSON.stringify(
-				await page.evaluate( () => window.wooblocksScreenProbe )
+		await expect
+			.poll( () =>
+				drawer.evaluate( ( root ) =>
+					root.contains( root.ownerDocument.activeElement )
+				)
 			)
-		);
+			.toBe( true );
+		await page.keyboard.press( 'Escape' );
 		await expect( drawer ).toBeHidden();
 		await expect(
 			page.locator( '.wc-block-mini-cart__button' )
