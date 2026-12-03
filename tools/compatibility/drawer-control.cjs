@@ -15,10 +15,21 @@ async function main() {
 			.getByRole( 'button', { name: 'Add to cart', exact: true } )
 			.last()
 			.click();
+		await expect
+			.poll( async () => {
+				const response = await page.request.get(
+					`${ process.env.SCREEN_BASE_URL }/?rest_route=/wc/store/v1/cart`
+				);
+				const cart = await response.json();
+				return cart.items?.some(
+					( item ) => item.name === 'Screening shirt'
+				);
+			} )
+			.toBe( true );
 		await page.goto(
 			`${ process.env.SCREEN_BASE_URL }/?page_id=${ process.env.SCREEN_CONTROL_PAGE }`
 		);
-		await page.locator( '.wc-block-mini-cart__button' ).click();
+		await page.locator( 'main .wc-block-mini-cart__button' ).click();
 		const dialog = page.getByRole( 'dialog' );
 		await expect( dialog ).toContainText( 'Screening shirt' );
 		let focused = true;
