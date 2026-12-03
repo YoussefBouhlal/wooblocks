@@ -17,10 +17,30 @@ recommendations.
   failed on early WooCommerce translation loading; the 11.3.1 exception does
   not apply and attribution is not established for this candidate.
 - The 10.0.0 drawer source uses `role="dialog"` and returns null after closing,
-  rather than setting aria-hidden on the drawer. The harness is being corrected
+  rather than setting aria-hidden on the drawer. The harness was corrected
   to check accessible-dialog presence/dismissal and focus return. Both versions
-  must be rerun before accepting that correction. This does not change theme
+  were rerun at `9a00eb542ac64bd913b1510640507dd84675dd8e`. This does not change theme
   runtime code or certify the theme's focus bridge on older implementations.
+
+## Corrected Harness Results
+
+All three candidates below used theme/harness commit
+`9a00eb542ac64bd913b1510640507dd84675dd8e`, WordPress 7.1.5 and PHP 8.3.37.
+
+| WooCommerce   | Run           | Browser step                                               | PHP diagnostics / overall                    |
+| ------------- | ------------- | ---------------------------------------------------------- | -------------------------------------------- |
+| 11.3.1        | `47109787937` | Pass                                                       | Pass with the existing known issue / success |
+| 10.0.0        | `47109781288` | Open populated dialog remained exposed after Escape        | One unaccepted notice / failure              |
+| 10.0.0 repeat | `47110234239` | Same Escape assertion failed                               | Failure                                      |
+| 11.0.0        | `47110242174` | All seven sampled steps passed; no captured browser errors | One unaccepted notice / failure              |
+
+The 10.0.0 failure is reproducible in this combination but ownership remains
+unresolved (theme, plugin, platform, or remaining harness timing/focus assumptions).
+Later browser steps were not reached. It does not prove a monotonic version
+boundary or that every 10.x release fails. The 11.0.0 PHP notice has not been
+attributed with a backtrace; similar wording does not extend the 11.3.1 exception.
+No older candidate passed the overall gate. Original logs, screenshots/traces,
+and version records are in the run artifacts, subject to 14-day retention.
 
 Run sources:
 
@@ -30,12 +50,12 @@ Run sources:
 
 ## Historical API Samples
 
-| Theme dependency | Tagged primary-source observation | Consequence |
-| --- | --- | --- |
-| Catalog Sorting `useLabel` | Absent in 9.4.3 block schema; boolean in 10.0.0 schema | 9.4.3 cannot be assumed to preserve the shipped label setting. Exact introduction and rendered impact still need investigation. |
-| Mini-Cart `addToCartBehaviour` | String attribute present in 9.4.3 | Attribute presence alone does not establish `open_drawer` behavior. |
-| Named New Arrivals collection | Collection definition present in 9.4.3 with date ordering and a seven-day preset | The theme supplies its own query; preset presence does not prove equivalent query/editor semantics. |
-| Drawer semantics | 10.0.0 uses a mounted dialog and unmounts on close | Do not require newer aria-hidden serialization in cross-version tests. |
+| Theme dependency               | Tagged primary-source observation                                                | Consequence                                                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Catalog Sorting `useLabel`     | Absent in 9.4.3 block schema; boolean in 10.0.0 schema                           | 9.4.3 cannot be assumed to preserve the shipped label setting. Exact introduction and rendered impact still need investigation. |
+| Mini-Cart `addToCartBehaviour` | String attribute present in 9.4.3                                                | Attribute presence alone does not establish `open_drawer` behavior.                                                             |
+| Named New Arrivals collection  | Collection definition present in 9.4.3 with date ordering and a seven-day preset | The theme supplies its own query; preset presence does not prove equivalent query/editor semantics.                             |
+| Drawer semantics               | 10.0.0 uses a mounted dialog and unmounts on close                               | Do not require newer aria-hidden serialization in cross-version tests.                                                          |
 
 Primary source URLs:
 
@@ -46,8 +66,10 @@ Primary source URLs:
 
 ## Next Discriminating Checks
 
-1. Rerun 10.0.0 and 11.3.1 against the same corrected harness commit.
-2. Distinguish any remaining theme, plugin, platform, and harness failures.
+1. Attribute the reproducible 10.0.0 Escape failure using retained trace/focus
+   evidence and tagged drawer code before declaring a theme boundary.
+2. Attribute the 11.0.0 setup notice independently before proposing any exception.
+   Distinguish remaining theme, plugin, platform, and harness failures.
    Keep unexpected diagnostics failing; do not generalize the baseline exception.
 3. Locate the introduction of `useLabel`, then inspect actual label rendering,
    gallery bridge APIs, Legacy Template, block schemas, and saved editor behavior
