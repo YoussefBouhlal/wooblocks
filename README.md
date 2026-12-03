@@ -177,8 +177,10 @@ checks an accessible populated dialog, then verifies Escape dismissal and opener
 focus, without requiring one release's aria-hidden serialization. With that
 harness, 11.3.1 passes; 10.0.0 reproducibly fails Escape dismissal on the pinned
 platform; 11.0.0 passed sampled browser journeys but its recorded runs failed on
-the then-unaccepted PHP notice. Its newly approved classifier case still needs
-a fresh overall workflow run; reclassifying retained logs is not that run.
+the then-unaccepted PHP notice. After separate approval, fresh branch run
+47131701038 at a92fd0f succeeded on WordPress 7.1.5 / PHP 8.3.37: all seven
+sampled browser checks passed, with one accepted setup notice and no unexpected
+PHP entries. This is pass with known issue, not full acceptance or a support floor.
 Follow-up probes found focus on BODY for the 10.0.0 Escape event; a
 probe-free check confirms focus does not enter the drawer within five seconds.
 The screen now requires automatic drawer focus before Escape without forcing it.
