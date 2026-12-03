@@ -181,7 +181,10 @@ The screen now requires automatic drawer focus before Escape without forcing it.
 Independent stacks attribute both older setup notices to bundled Jetpack nonce
 scheduling, but neither older result establishes a support floor or extends the
 exception. All temporary probes were removed; the underlying 10.0.0 focus failure
-still needs a control comparison to establish ownership.
+also reproduced with Twenty Twenty-Five 1.0 and a native Mini-Cart page in
+disposable run 47128120192. It is not unique to WooBlocks, but the underlying
+WooCommerce/WordPress interaction remains unresolved. No historical-version
+support boundary or theme workaround is inferred from that control.
 
 Run the classifier's in-memory boundary tests with
 `node --test tools/compatibility/diagnostics.test.cjs`; the workflow also runs them
