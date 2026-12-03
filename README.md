@@ -148,9 +148,11 @@ All temporary trace probes are removed. No plugin code, scheduling state, or PHP
 diagnostic filters are altered to conceal the notice. That strict baseline failed.
 Browser success does not certify this fresh-install lifecycle behavior.
 
-The approved diagnostic exception classifies exactly one occurrence as **pass with
-known issue** (`wc-11.3.1-jetpack-setup-i18n`) only for WooCommerce 11.3.1,
-WordPress 7.1.5, and PHP 8.3.x. It requires the exact observed English notice,
+The approved diagnostic exceptions classify exactly one occurrence as **pass with
+known issue** only for WooCommerce 11.3.1 (`wc-11.3.1-jetpack-setup-i18n`) or
+11.0.0 (`wc-11.0.0-jetpack-setup-i18n`), WordPress 7.1.5, and PHP 8.3.x.
+The 11.0.0 case was approved separately after independent stack attribution;
+no other historical release is accepted. Each requires the exact observed English notice,
 WooCommerce domain, core source path and line, and UTC log prefix, occurring only
 between the snapshots immediately before and after the theme-activation command.
 This is the previously attributed first post-install bootstrap, not a general
@@ -174,13 +176,18 @@ The cross-version mini-cart screen opens the cart explicitly after navigation,
 checks an accessible populated dialog, then verifies Escape dismissal and opener
 focus, without requiring one release's aria-hidden serialization. With that
 harness, 11.3.1 passes; 10.0.0 reproducibly fails Escape dismissal on the pinned
-platform; 11.0.0 passes sampled browser journeys but fails on an unaccepted PHP
-notice. Follow-up probes found focus on BODY for the 10.0.0 Escape event; a
+platform; 11.0.0 passed sampled browser journeys but its recorded runs failed on
+the then-unaccepted PHP notice. After separate approval, fresh branch run
+47131701038 at a92fd0f succeeded on WordPress 7.1.5 / PHP 8.3.37: all seven
+sampled browser checks passed, with one accepted setup notice and no unexpected
+PHP entries. This is pass with known issue, not full acceptance or a support floor.
+Follow-up probes found focus on BODY for the 10.0.0 Escape event; a
 probe-free check confirms focus does not enter the drawer within five seconds.
 The screen now requires automatic drawer focus before Escape without forcing it.
 Independent stacks attribute both older setup notices to bundled Jetpack nonce
-scheduling, but neither older result establishes a support floor or extends the
-exception. All temporary probes were removed; the underlying 10.0.0 focus failure
+scheduling, but neither older result establishes a support floor. Attribution
+alone does not authorize exceptions; 10.0.0 remains unaccepted.
+All temporary probes were removed; the underlying 10.0.0 focus failure
 also reproduced with Twenty Twenty-Five 1.0 and a native Mini-Cart page in
 disposable run 47128120192. It is not unique to WooBlocks, but the underlying
 WooCommerce/WordPress interaction remains unresolved. No historical-version

@@ -21,7 +21,7 @@ function classify( {
 	const expected = `${ notice } in ${ site }/wp-includes/functions.php on line 6260`;
 	const timestamp = /^\[\d{2}-[A-Z][a-z]{2}-\d{4} \d{2}:\d{2}:\d{2} UTC\] /;
 	const known =
-		woocommerce === '11.3.1' &&
+		[ '11.3.1', '11.0.0' ].includes( woocommerce ) &&
 		wordpress === '7.1.5' &&
 		/^8\.3\.[0-9]+$/.test( php ) &&
 		activation.length === 1 &&
@@ -38,7 +38,7 @@ function classify( {
 	}
 	return {
 		status,
-		knownIssue: known ? 'wc-11.3.1-jetpack-setup-i18n' : null,
+		knownIssue: known ? `wc-${ woocommerce }-jetpack-setup-i18n` : null,
 		accepted: known ? activation : [],
 		unexpected,
 	};
@@ -71,7 +71,7 @@ if ( require.main === module ) {
 		}
 		if ( result.knownIssue ) {
 			process.stdout.write(
-				'::warning::Known upstream setup issue: wc-11.3.1-jetpack-setup-i18n. Original logs retained; this is not a clean pass.\n'
+				`::warning::Known upstream setup issue: ${ result.knownIssue }. Original logs retained; this is not a clean pass.\n`
 			);
 		}
 		if ( result.unexpected.length ) {
