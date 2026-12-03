@@ -1,6 +1,8 @@
 # WooCommerce Version Discovery
 
-Investigation date: 2026-12-03. No minimum supported version is declared.
+Investigation date: 2026-12-03. The selected minimum supported WooCommerce version
+is 11.0.0. This is a support-policy decision, not proof that every older release
+fails or that broader release acceptance is complete.
 Source presence is not proof of equivalent behavior, editor persistence, or full
 compatibility. Historical releases are disposable test candidates, not deployment
 recommendations.
@@ -104,20 +106,21 @@ Primary source URLs:
 - https://github.com/woocommerce/woocommerce/blob/9.4.3/plugins/woocommerce-blocks/assets/js/blocks/mini-cart/block.json
 - https://github.com/woocommerce/woocommerce/blob/9.4.3/plugins/woocommerce-blocks/assets/js/blocks/product-collection/collections/new-arrivals.tsx
 
-## Next Discriminating Checks
+## Selected Support Floor And Remaining Acceptance
 
-1. If pursuing 10.0.0 further, compare supported historical WordPress combinations
-   before attributing its theme-independent focus failure to a specific component.
-2. Confirm the accepted 11.0.0 branch result below on merged main.
-   Do not generalize either approved exception.
-3. Locate the introduction of `useLabel`, then inspect actual label rendering,
-   gallery bridge APIs, Legacy Template, block schemas, and saved editor behavior
-   around the resulting candidate boundary.
-4. Test narrower candidates only after interpreting the preceding result. Keep
-   WordPress/PHP fixed where supported and record the exact combination.
+On 2026-12-03, the user selected WooCommerce 11.0.0 as the minimum supported
+version and ended narrower historical discovery for this task. Earlier versions
+are outside the supported commerce range by policy, not because every such
+release was demonstrated to fail. This boundary is documented in both shipped
+readmes; it does not block plugin installation or activation.
 
-The advertised publishing minimum is separate from the commerce stack. No older
-release has passed the overall screen yet, and no support policy is selected.
+Merged-main run 47132733924 confirms the sampled 11.0.0 result described below.
+The minimum-version definition task is complete. Broader acceptance of editor
+round trips, gallery behavior, accessibility, commerce transactions, the intended
+WordPress/PHP matrix, and the extracted release ZIP remains separate and open.
+The advertised publishing minimum is separate from the commerce stack; each
+WooCommerce release's own platform requirements still apply. Neither approved
+setup-notice exception extends automatically to other versions.
 
 ## Theme Control Comparison
 
@@ -143,7 +146,8 @@ default-theme screen. It changed neither PHP exception policy nor the Local site
 The default-theme reproduction establishes that this failure is not unique to
 WooBlocks. It does not prove that WooBlocks has no additional focus defects or
 identify whether the underlying cause belongs to WooCommerce, WordPress, or their
-historical-version interaction. Do not infer that every 10.x release is unsupported.
+historical-version interaction. Do not infer that every 10.x release is technically
+incompatible; those releases are now outside the selected support range by policy.
 No focus was forced and no runtime workaround was introduced. All temporary
 control code and default-theme installation steps were removed after collection.
 
@@ -175,9 +179,16 @@ sampled browser checks passed with no captured browser errors. The diagnostic
 record identifies wc-11.0.0-jetpack-setup-i18n, exactly one accepted notice,
 and zero unexpected entries. Original phase logs and browser evidence are
 retained in the run artifact for 14 days. Required Theme Checks also passed
-for this revision. Merged-main confirmation remains pending; no minimum
-supported version or full acceptance is declared.
+for this revision.
+
+PR #25 merged as a1e6bab3d06c9604e2120598a68829452d3ebebc. Merged-main run
+47132733924 succeeded on the same WordPress 7.1.5 / WooCommerce 11.0.0 /
+PHP 8.3.37 combination: seven sampled browser checks passed with zero captured
+errors, one accepted setup notice, and zero unexpected PHP entries. This is
+pass with known issue, not a clean upstream pass or full acceptance. The later
+11.0.0 support-floor decision is recorded above; it does not expand this evidence.
 
 Primary run evidence:
 
 - https://github.com/YoussefBouhlal/wooblocks/actions/runs/47131701038
+- https://github.com/YoussefBouhlal/wooblocks/actions/runs/47132733924

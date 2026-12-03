@@ -5,10 +5,29 @@ A standalone WordPress block theme for an editorial fashion storefront, with mer
 ## Requirements
 
 - WordPress 6.7 or later and PHP 7.4 or later.
-- A current WooCommerce installation for commerce. WooCommerce is not bundled or installed automatically.
+- WooCommerce 11.0.0 or later for commerce. WooCommerce is not bundled or installed automatically.
 - Products, categories, shipping, taxes, and payment gateways configured in WooCommerce.
 
 The theme works as a publishing site without WooCommerce. Commerce is unavailable until that dependency is installed. SureCart is not a replacement for this theme's WooCommerce integration.
+
+### WooCommerce Support Policy
+
+The minimum supported WooCommerce version is **11.0.0**, selected on 2026-12-03.
+Earlier releases are outside WooBlocks' supported commerce range, even if some
+features work. This is a documented support boundary, not an installation or
+activation block. Use a maintained WooCommerce release that meets this minimum;
+the minimum is not a recommendation to downgrade or remain on an old release.
+WooCommerce's own WordPress/PHP requirements also apply; the theme's publishing
+requirements above do not establish a supported commerce platform combination.
+
+The floor was screened on WordPress 7.1.5 / PHP 8.3.37 at theme commit
+a1e6bab3d06c9604e2120598a68829452d3ebebc in Actions run 47132733924.
+All seven sampled browser checks passed, with no captured browser errors.
+PHP diagnostics reported **pass with known issue**: one attributed WooCommerce
+setup notice and zero unexpected entries. WooCommerce 11.3.1 also passed sampled
+screening with its separately approved setup known issue. These results support
+the selected policy; they do not certify every later release, every platform
+combination, or full release acceptance. The broader launch checks remain open.
 
 ## Setup
 
@@ -120,9 +139,9 @@ every template/pattern editor round trip, nested pattern validity, all block
 attribute schemas, sorting correctness/pagination, product gallery interactions,
 responsive/keyboard/screen-reader acceptance, shipping/taxes/coupons, payment
 errors, completed orders, or the full WordPress/PHP matrix. Those retain their
-separate production-checklist tasks. Test the proposed floor more thoroughly and
-against the platform combinations we intend to advertise before publishing a
-minimum supported version. No WooCommerce minimum has yet been established.
+separate production-checklist tasks. The selected minimum is WooCommerce 11.0.0,
+as documented in the support policy above; broader acceptance at that floor and
+verification of advertised platform combinations remain release requirements.
 
 On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
 step in Actions run 47097865984 with WooCommerce 11.3.1, WordPress 7.1.5,

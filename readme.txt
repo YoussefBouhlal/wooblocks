@@ -9,7 +9,13 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 == Description ==
 
 A standalone editorial fashion block theme with native WooCommerce support.
-WooCommerce must be installed and configured separately for commerce.
+Commerce requires WooCommerce 11.0.0 or later, installed and configured separately.
+Earlier WooCommerce versions are outside the supported commerce range; this
+documented minimum does not block their installation or activation.
+WooCommerce's own WordPress/PHP requirements also apply. The minimum was screened
+on WordPress 7.1.5 / PHP 8.3.37 with an attributed setup notice (pass with known
+issue), not a clean upstream pass or full release acceptance. See README.md for
+the support policy, exact evidence, and remaining launch checks.
 Without WooCommerce, the shipped homepage displays configured static page
 content or recent posts. Recognizable commerce blocks and legacy shortcodes
 are suppressed, with shopping-unavailable messages for store interfaces.
