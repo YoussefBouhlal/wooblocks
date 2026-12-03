@@ -66,8 +66,11 @@ jobs:
           cp functions.php style.css theme.json README.md readme.txt screenshot.png "$theme/"
           cp -R assets parts patterns templates "$theme/"
           wp plugin install woocommerce --version="$WC_VERSION" --activate --path="$SCREEN_SITE"
-          test "$(wp plugin get woocommerce --field=version --path="$SCREEN_SITE")" = "$WC_VERSION"
-          wp theme activate wooblocks --path="$SCREEN_SITE"
+          translation_trace='set_error_handler(static function($severity, $message) { if (false !== strpos($message, "_load_textdomain_just_in_time")) { error_log("[DEBUG-wc-i18n] " . json_encode(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS))); } return false; });'
+          printf 'Checking plugin version metadata\n'
+          test "$(wp plugin get woocommerce --field=version --path="$SCREEN_SITE" --exec="$translation_trace")" = "$WC_VERSION"
+          printf 'Activating WooBlocks\n'
+          wp theme activate wooblocks --path="$SCREEN_SITE" --exec="$translation_trace"
           wp eval-file tools/compatibility/seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
       - name: Install pinned browser tooling
         run: |
