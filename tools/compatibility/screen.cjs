@@ -104,7 +104,9 @@ async function main() {
 		await expect( quantity ).toHaveValue( '2' );
 		passed.push( 'Cart quantity update persists' );
 		await visit( fixtures.checkout );
-		await expect( page.locator( '.wc-block-checkout' ) ).toBeVisible();
+		await expect(
+			page.locator( '.wp-block-woocommerce-checkout' )
+		).toBeVisible();
 		await expect(
 			page.getByRole( 'button', { name: /Place order/i } )
 		).toBeVisible();
