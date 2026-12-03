@@ -69,62 +69,6 @@ async function main() {
 			.getByRole( 'button', { name: 'Add to cart', exact: true } )
 			.last()
 			.click();
-		const controls = [];
-		for ( const mode of [
-			'unchanged',
-			'without-cart-focus',
-			'without-theme-static',
-		] ) {
-			const control = await context.newPage();
-			await control.route(
-				'**/wp-content/themes/wooblocks/**',
-				( route ) => {
-					const url = route.request().url().split( '?' )[ 0 ];
-					const disable =
-						( mode === 'without-cart-focus' &&
-							url.endsWith( '/cart-focus.js' ) ) ||
-						( mode === 'without-theme-static' &&
-							/\.(js|css)$/.test( url ) );
-					return disable
-						? route.fulfill( {
-								body: '',
-								contentType: url.endsWith( '.js' )
-									? 'application/javascript'
-									: 'text/css',
-							} )
-						: route.continue();
-				}
-			);
-			await control.goto( '/' );
-			await control.locator( '.wc-block-mini-cart__button' ).click();
-			const dialog = control.getByRole( 'dialog' );
-			await expect( dialog ).toContainText( 'Screening shirt' );
-			let focused = true;
-			try {
-				await expect
-					.poll( () =>
-						dialog.evaluate( ( root ) =>
-							root.contains( root.ownerDocument.activeElement )
-						)
-					)
-					.toBe( true );
-			} catch {
-				focused = false;
-			}
-			await control.keyboard.press( 'Escape' );
-			let dismissed = true;
-			try {
-				await expect( dialog ).toBeHidden();
-			} catch {
-				dismissed = false;
-			}
-			controls.push( { mode, focused, dismissed } );
-			await control.close();
-		}
-		writeFileSync(
-			join( output, 'drawer-controls.json' ),
-			JSON.stringify( controls, null, 2 )
-		);
 		await visit( '/' );
 		await page.locator( '.wc-block-mini-cart__button' ).click();
 		const drawer = page

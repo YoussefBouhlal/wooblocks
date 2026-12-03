@@ -106,8 +106,8 @@ Primary source URLs:
 
 ## Next Discriminating Checks
 
-1. Attribute the underlying 10.0.0 automatic-focus failure using a theme/plugin
-   control comparison before declaring a support boundary.
+1. If pursuing 10.0.0 further, compare supported historical WordPress combinations
+   before attributing its theme-independent focus failure to a specific component.
 2. Decide whether to accept the independently attributed 11.0.0 setup notice as
    a separate exact-version known issue. Until approved, it must still fail.
    Do not generalize the baseline exception.
@@ -119,3 +119,37 @@ Primary source URLs:
 
 The advertised publishing minimum is separate from the commerce stack. No older
 release has passed the overall screen yet, and no support policy is selected.
+
+## Theme Control Comparison
+
+On 2026-12-03, disposable run `47125434745` at `4af50e9` compared fresh pages
+with unchanged WooBlocks, its cart-focus script disabled, and all requested
+WooBlocks-owned static JS/CSS disabled. Every populated drawer failed automatic
+focus and Escape dismissal. These controls do not remove theme markup, generated
+global styles, or server-side behavior, so a full theme comparison followed.
+
+Run `47126154049` was inconclusive: the temporary Twenty Twenty-Five control
+matched two Mini-Cart buttons and stopped before recording an outcome. Its empty
+cart observation was not used as focus evidence. The repaired control explicitly
+waited for the Store API to contain Screening shirt, then selected the Mini-Cart
+inside main on a separate page containing the native block.
+
+Run `47128120192` at `9bd9bba` completed that control with Twenty Twenty-Five
+1.0 active, WooCommerce 10.0.0, WordPress 7.1.5, and PHP 8.3.37. The native
+populated dialog again failed automatic focus within five seconds and remained
+exposed after Escape. Its default-theme-control.json records focused=false and
+dismissed=false. This is a focused control experiment, not a successful full
+default-theme screen. It changed neither PHP exception policy nor the Local site.
+
+The default-theme reproduction establishes that this failure is not unique to
+WooBlocks. It does not prove that WooBlocks has no additional focus defects or
+identify whether the underlying cause belongs to WooCommerce, WordPress, or their
+historical-version interaction. Do not infer that every 10.x release is unsupported.
+No focus was forced and no runtime workaround was introduced. All temporary
+control code and default-theme installation steps were removed after collection.
+
+Primary run evidence (artifacts expire after 14 days):
+
+- https://github.com/YoussefBouhlal/wooblocks/actions/runs/47125434745
+- https://github.com/YoussefBouhlal/wooblocks/actions/runs/47126154049
+- https://github.com/YoussefBouhlal/wooblocks/actions/runs/47128120192
