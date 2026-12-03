@@ -93,13 +93,16 @@ uses WooCommerce-generated block Cart/Checkout pages, and creates a disposable
 customer. Chromium screens homepage/catalog rendering, sorting selection,
 variation resolution, add-to-cart, mini-cart dismissal, persisted cart quantity,
 checkout rendering, customer sign-in, and front-page editor insertion/save/reload
-with top-level block validity checks. Browser errors and PHP diagnostics fail the
-run. A cash-on-delivery gateway is configured, but no order is submitted and no
+with top-level block validity checks. Browser errors and unexpected PHP log entries
+fail the run. The single known setup-notice exception is described below.
+A cash-on-delivery gateway is configured, but no order is submitted and no
 real payment credentials are used.
 
 Download the run's screening artifact for exact versions/theme commit, fixture
 URLs, completed browser steps, trace, failure screenshot when available, and
-server/PHP logs. An installation or setup failure may have only partial artifacts;
+server/PHP logs, activation-boundary PHP log snapshots, and php-diagnostics.json.
+The diagnostic result distinguishes pass, pass with known issue, and fail; it
+does not override a failed setup or browser step. An installation or setup failure may have only partial artifacts;
 inspect the Actions step logs too. Artifacts contain disposable sessions and test
 credentials, not production data, and expire after 14 days.
 
@@ -125,8 +128,8 @@ On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
 step in Actions run 47097865984 with WooCommerce 11.3.1, WordPress 7.1.5,
 PHP 8.3, and the pinned Ubuntu 24.04 runner. The overall run failed because
 PHP diagnostics recorded early translation loading for the WooCommerce domain
-during setup. The investigation below attributes this notice; it is not suppressed
-or treated as an accepted exception. This is a successful sampled browser step, not a passing
+during setup. That run used the original strict gate, before the narrowly scoped
+exception described below. This is a successful sampled browser step, not a passing
 baseline or minimum-version declaration. Earlier runs exposed and corrected an
 unsupported moving runner image and two browser-assertion defects.
 
@@ -142,9 +145,30 @@ Both speculative explanations are rejected. Version verification now checks the
 loaded WC_VERSION in the fixture and records it in fixtures.json; it rejects a
 mismatch before writing fixture data. The original activation order is retained.
 All temporary trace probes are removed. No plugin code, scheduling state, or PHP
-diagnostic filters are altered to conceal the notice. The strict baseline remains
-failed; accepting any narrowly scoped upstream exception requires a separate
-decision. Browser success does not certify this fresh-install lifecycle behavior.
+diagnostic filters are altered to conceal the notice. That strict baseline failed.
+Browser success does not certify this fresh-install lifecycle behavior.
+
+The approved diagnostic exception classifies exactly one occurrence as **pass with
+known issue** (`wc-11.3.1-jetpack-setup-i18n`) only for WooCommerce 11.3.1,
+WordPress 7.1.5, and PHP 8.3.x. It requires the exact observed English notice,
+WooCommerce domain, core source path and line, and UTC log prefix, occurring only
+between the snapshots immediately before and after the theme-activation command.
+This is the previously attributed first post-install bootstrap, not a general
+exception for early translations. No new backtrace is collected on each run;
+the exception relies on the recorded investigation and this restricted signature.
+Any duplicate, changed message, other version combination, or entry outside that
+phase fails. Missing or non-append-only evidence also fails. The complete original
+PHP log is retained without clearing or filtering; an accepted notice produces an
+Actions warning, job summary, and JSON record containing its original text.
+All other nonempty PHP log entries fail, including warnings, deprecations, and
+fatal errors. No plugin code, cron state, debug setting, or activation order is
+changed by the exception. A successful workflow with this notice is not a clean
+pass, an upstream fix, a minimum-version declaration, or full release acceptance.
+The updated exception still requires a fresh CI run before claiming a new baseline.
+
+Run the classifier's in-memory boundary tests with
+`node --test tools/compatibility/diagnostics.test.cjs`; the workflow also runs them
+before classifying its retained evidence.
 
 ### Automated Checks
 
