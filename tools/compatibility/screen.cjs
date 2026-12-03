@@ -76,6 +76,13 @@ async function main() {
 			.and( page.locator( '.wc-block-mini-cart__drawer' ) );
 		await expect( drawer ).toBeVisible();
 		await expect( drawer ).toContainText( 'Screening shirt' );
+		await expect
+			.poll( () =>
+				drawer.evaluate( ( root ) =>
+					root.contains( root.ownerDocument.activeElement )
+				)
+			)
+			.toBe( true );
 		await page.keyboard.press( 'Escape' );
 		await expect( drawer ).toBeHidden();
 		await expect(

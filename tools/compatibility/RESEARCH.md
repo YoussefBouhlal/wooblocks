@@ -34,13 +34,53 @@ All three candidates below used theme/harness commit
 | 10.0.0 repeat | `47110234239` | Same Escape assertion failed                               | Failure                                      |
 | 11.0.0        | `47110242174` | All seven sampled steps passed; no captured browser errors | One unaccepted notice / failure              |
 
-The 10.0.0 failure is reproducible in this combination but ownership remains
-unresolved (theme, plugin, platform, or remaining harness timing/focus assumptions).
+The 10.0.0 failure is reproducible in this combination. The follow-up below narrows
+it to missing automatic drawer focus; ownership remains unresolved.
 Later browser steps were not reached. It does not prove a monotonic version
-boundary or that every 10.x release fails. The 11.0.0 PHP notice has not been
-attributed with a backtrace; similar wording does not extend the 11.3.1 exception.
+boundary or that every 10.x release fails. Independently captured stacks now
+attribute the setup notices, but do not extend the 11.3.1 exception.
 No older candidate passed the overall gate. Original logs, screenshots/traces,
 and version records are in the run artifacts, subject to 14-day retention.
+
+## Focus And Setup Attribution Follow-Up
+
+Diagnostic commit `a7ca850` ran 10.0.0 in `47122560775` and 11.0.0 in
+`47122568427`. The 10.0.0 focus probe observed BODY before Escape and an
+unprevented Escape outside the drawer. The 11.0.0 probe observed the drawer's
+close button before Escape. The tagged 10.0.0 overlay handles Escape only when
+the event reaches it; this explains the missed handler, not the original cause
+of missing focus. Source:
+https://github.com/woocommerce/woocommerce/blob/10.0.0/plugins/woocommerce/client/blocks/assets/js/base/components/drawer/index.tsx
+
+Both independent setup stacks show this caller chain:
+
+```text
+plugins_loaded -> Jetpack Config -> Connection Manager
+   -> Nonce_Handler::init_schedule -> wp_schedule_event -> wp_get_schedules
+   -> WC_Install::cron_schedules -> __ -> early WooCommerce translation notice
+```
+
+This attributes these particular notices to WooCommerce's bundled Jetpack
+scheduling, not theme translation calls. It does not authorize an exception for
+either historical version. Sources are setup-trace.json in the two diagnostic
+run artifacts:
+
+- https://github.com/YoussefBouhlal/wooblocks/actions/runs/47122560775
+- https://github.com/YoussefBouhlal/wooblocks/actions/runs/47122568427
+
+The probe requested DEBUG_BACKTRACE_IGNORE_ARGS, but inspection found argument
+fields retained by WP-CLI's handling. Do not publish the raw stacks or treat them
+as argument-free. Artifacts remain sensitive disposable test evidence; only
+class/function/path fields were used here. Normal error reporting was retained.
+
+All probes were removed at `d8a8bde`. The screen now waits for automatic focus
+inside the populated drawer before sending Escape; it never forces focus.
+Probe-free 10.0.0 run `47123290342` failed this focus precondition after five
+seconds, rejecting the short-race hypothesis. Probe-free 11.0.0 run `47123299417`
+passed browser checks but still failed PHP diagnostics. Baseline 11.3.1 run
+`47123342062` succeeded with its existing known issue. These are observations
+on WordPress 7.1.5 / PHP 8.3, not general claims about all older installations.
+No theme runtime, scheduling state, or exception rules changed.
 
 Run sources:
 
@@ -66,11 +106,11 @@ Primary source URLs:
 
 ## Next Discriminating Checks
 
-1. Attribute the reproducible 10.0.0 Escape failure using retained trace/focus
-   evidence and tagged drawer code before declaring a theme boundary.
-2. Attribute the 11.0.0 setup notice independently before proposing any exception.
-   Distinguish remaining theme, plugin, platform, and harness failures.
-   Keep unexpected diagnostics failing; do not generalize the baseline exception.
+1. Attribute the underlying 10.0.0 automatic-focus failure using a theme/plugin
+   control comparison before declaring a support boundary.
+2. Decide whether to accept the independently attributed 11.0.0 setup notice as
+   a separate exact-version known issue. Until approved, it must still fail.
+   Do not generalize the baseline exception.
 3. Locate the introduction of `useLabel`, then inspect actual label rendering,
    gallery bridge APIs, Legacy Template, block schemas, and saved editor behavior
    around the resulting candidate boundary.

@@ -175,7 +175,13 @@ checks an accessible populated dialog, then verifies Escape dismissal and opener
 focus, without requiring one release's aria-hidden serialization. With that
 harness, 11.3.1 passes; 10.0.0 reproducibly fails Escape dismissal on the pinned
 platform; 11.0.0 passes sampled browser journeys but fails on an unaccepted PHP
-notice. Neither older result establishes a support floor or extends the exception.
+notice. Follow-up probes found focus on BODY for the 10.0.0 Escape event; a
+probe-free check confirms focus does not enter the drawer within five seconds.
+The screen now requires automatic drawer focus before Escape without forcing it.
+Independent stacks attribute both older setup notices to bundled Jetpack nonce
+scheduling, but neither older result establishes a support floor or extends the
+exception. All temporary probes were removed; the underlying 10.0.0 focus failure
+still needs a control comparison to establish ownership.
 
 Run the classifier's in-memory boundary tests with
 `node --test tools/compatibility/diagnostics.test.cjs`; the workflow also runs them
