@@ -121,6 +121,15 @@ separate production-checklist tasks. Test the proposed floor more thoroughly and
 against the platform combinations we intend to advertise before publishing a
 minimum supported version. No WooCommerce minimum has yet been established.
 
+On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
+step in Actions run 47097865984 with WooCommerce 11.3.1, WordPress 7.1.5,
+PHP 8.3, and the pinned Ubuntu 24.04 runner. The overall run failed because
+PHP diagnostics recorded early translation loading for the WooCommerce domain
+during setup. Its source is not yet established; it is not suppressed or treated
+as an accepted exception. This is a successful sampled browser step, not a passing
+baseline or minimum-version declaration. Earlier runs exposed and corrected an
+unsupported moving runner image and two browser-assertion defects.
+
 ### Automated Checks
 
 Development tools require Composer 2, PHP 7.4 or later, and Node 24.15 or later (or a supported Node version listed in package.json). From the theme repository:
