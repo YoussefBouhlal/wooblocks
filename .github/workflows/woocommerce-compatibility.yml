@@ -65,8 +65,11 @@ jobs:
           mkdir -p "$theme"
           cp functions.php style.css theme.json README.md readme.txt screenshot.png "$theme/"
           cp -R assets parts patterns templates "$theme/"
+          touch "$SCREEN_SITE/wp-content/debug.log"
           wp plugin install woocommerce --version="$WC_VERSION" --activate --path="$SCREEN_SITE"
+          cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-before-activation.log"
           wp theme activate wooblocks --path="$SCREEN_SITE"
+          cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-after-activation.log"
           wp eval-file tools/compatibility/seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
       - name: Install pinned browser tooling
         run: |
@@ -85,12 +88,13 @@ jobs:
       - name: Check PHP diagnostics
         if: always()
         run: |
+          set -euo pipefail
           if [ -f "$SCREEN_SITE/wp-content/debug.log" ]; then
             cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-debug.log"
-            if grep -E 'PHP (Fatal error|Parse error|Warning|Notice|Deprecated)|Uncaught ' "$SCREEN_OUTPUT/php-debug.log"; then
-              exit 1
-            fi
           fi
+          export SCREEN_PHP_VERSION="$(php -r 'echo PHP_VERSION;')"
+          node --test tools/compatibility/diagnostics.test.cjs
+          node tools/compatibility/diagnostics.cjs
       - name: Preserve screening evidence
         if: always()
         uses: actions/upload-artifact@v4
