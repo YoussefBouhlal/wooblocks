@@ -19,10 +19,10 @@ jobs:
     env:
       WC_VERSION: ${{ inputs.woocommerce }}
       WP_VERSION: '7.1.5'
-      WP_CLI_CACHE_DIR: ${{ runner.temp }}/wp-cli-cache
-      SCREEN_SITE: ${{ runner.temp }}/woocommerce-screen
-      SCREEN_OUTPUT: ${{ runner.temp }}/screen-results
-      SCREEN_TOOLS: ${{ runner.temp }}/screen-tools
+      WP_CLI_CACHE_DIR: ${{ github.workspace }}/.cache/wp-cli-cache
+      SCREEN_SITE: ${{ github.workspace }}/.cache/woocommerce-screen
+      SCREEN_OUTPUT: ${{ github.workspace }}/.cache/screen-results
+      SCREEN_TOOLS: ${{ github.workspace }}/.cache/screen-tools
       SCREEN_BASE_URL: http://127.0.0.1:8088
       SCREEN_ADMIN_PASSWORD: disposable-admin-password
       SCREEN_CUSTOMER_PASSWORD: disposable-customer-password
@@ -76,7 +76,7 @@ jobs:
           "$SCREEN_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
       - name: Screen storefront and editor
         env:
-          NODE_PATH: ${{ runner.temp }}/screen-tools/node_modules
+          NODE_PATH: ${{ github.workspace }}/.cache/screen-tools/node_modules
         run: |
           set -euo pipefail
           wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/server.log" 2>&1 &
@@ -97,6 +97,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: woocommerce-screen-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/screen-results
+          path: ${{ github.workspace }}/.cache/screen-results
           if-no-files-found: warn
           retention-days: 14
