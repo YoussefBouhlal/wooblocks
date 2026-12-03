@@ -65,10 +65,8 @@ jobs:
           mkdir -p "$theme"
           cp functions.php style.css theme.json README.md readme.txt screenshot.png "$theme/"
           cp -R assets parts patterns templates "$theme/"
-          mkdir -p "$SCREEN_SITE/wp-content/mu-plugins"
-          cp tools/compatibility/translation-trace.php "$SCREEN_SITE/wp-content/mu-plugins/translation-trace.php"
-          wp plugin install woocommerce --version="$WC_VERSION" --activate --path="$SCREEN_SITE"
           wp theme activate wooblocks --path="$SCREEN_SITE"
+          wp plugin install woocommerce --version="$WC_VERSION" --activate --path="$SCREEN_SITE"
           wp eval-file tools/compatibility/seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
       - name: Install pinned browser tooling
         run: |
