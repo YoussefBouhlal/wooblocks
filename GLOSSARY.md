@@ -24,6 +24,14 @@ _Avoid_: Merchant styling, customized storefront
 The site's publishing experience when WooCommerce is unavailable, with shopping unavailable rather than simulated or redirected to another store.
 _Avoid_: Demo store, replacement checkout
 
+**Minimum supported WooCommerce version**:
+The oldest WooCommerce release WooBlocks commits to supporting for its storefront, distinct from an older release that might happen to work.
+_Avoid_: Oldest possible version, currently installed version
+
+**WooCommerce compatibility screening**:
+A limited assessment of WooBlocks storefront behavior on a specific WooCommerce, WordPress, and PHP combination, not complete storefront acceptance or a support promise.
+_Avoid_: Full certification, guaranteed compatibility
+
 **Bundled resource**:
 Material distributed with WooBlocks, including its code, layouts, fonts, and screenshot. Merchant uploads, separately installed WordPress or WooCommerce assets, and development-only dependencies are not bundled resources.
 _Avoid_: Merchant media, installed dependency, development tooling

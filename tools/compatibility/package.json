@@ -1,0 +1,7 @@
+{
+	"name": "wooblocks-compatibility-screening",
+	"private": true,
+	"devDependencies": {
+		"@playwright/test": "1.56.1"
+	}
+}
