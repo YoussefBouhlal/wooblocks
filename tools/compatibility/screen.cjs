@@ -70,13 +70,17 @@ async function main() {
 			.last()
 			.click();
 		const drawer = page.locator( '.wc-block-mini-cart__drawer' );
-		if ( ! ( await drawer.isVisible() ) ) {
+		if ( ( await drawer.getAttribute( 'aria-hidden' ) ) !== 'false' ) {
 			await page.locator( '.wc-block-mini-cart__button' ).click();
 		}
+		await expect( drawer ).toHaveAttribute( 'aria-hidden', 'false' );
 		await expect( drawer ).toBeVisible();
 		await expect( drawer ).toContainText( 'Screening shirt' );
 		await page.keyboard.press( 'Escape' );
-		await expect( drawer ).not.toBeVisible();
+		await expect( drawer ).toHaveAttribute( 'aria-hidden', 'true' );
+		await expect(
+			page.locator( '.wc-block-mini-cart__button' )
+		).toBeFocused();
 		passed.push( 'Add-to-cart, populated mini-cart, Escape dismissal' );
 		await visit( fixtures.cart );
 		const quantity = page
@@ -100,7 +104,9 @@ async function main() {
 		await expect( quantity ).toHaveValue( '2' );
 		passed.push( 'Cart quantity update persists' );
 		await visit( fixtures.checkout );
-		await expect( page.locator( '.wc-block-checkout' ) ).toBeVisible();
+		await expect(
+			page.locator( '.wp-block-woocommerce-checkout' )
+		).toBeVisible();
 		await expect(
 			page.getByRole( 'button', { name: /Place order/i } )
 		).toBeVisible();
