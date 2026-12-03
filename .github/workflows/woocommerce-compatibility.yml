@@ -60,14 +60,13 @@ jobs:
           wp config set WP_DEBUG true --raw --path="$SCREEN_SITE"
           wp config set WP_DEBUG_LOG true --raw --path="$SCREEN_SITE"
           wp config set WP_DEBUG_DISPLAY false --raw --path="$SCREEN_SITE"
-          wp config set WOOBLOCKS_TRANSLATION_TRACE 'set_error_handler(static function($severity, $message) { if (false !== strpos($message, "_load_textdomain_just_in_time")) { error_log("[DEBUG-wc-i18n] " . json_encode(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS))); } return false; })' --raw --path="$SCREEN_SITE"
           wp core install --path="$SCREEN_SITE" --url="$SCREEN_BASE_URL" --title=Screening --admin_user=screen-admin --admin_password="$SCREEN_ADMIN_PASSWORD" --admin_email=admin@example.test --skip-email
           theme="$SCREEN_SITE/wp-content/themes/wooblocks"
           mkdir -p "$theme"
           cp functions.php style.css theme.json README.md readme.txt screenshot.png "$theme/"
           cp -R assets parts patterns templates "$theme/"
-          wp theme activate wooblocks --path="$SCREEN_SITE"
           wp plugin install woocommerce --version="$WC_VERSION" --activate --path="$SCREEN_SITE"
+          wp theme activate wooblocks --path="$SCREEN_SITE"
           wp eval-file tools/compatibility/seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
       - name: Install pinned browser tooling
         run: |

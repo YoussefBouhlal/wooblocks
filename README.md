@@ -125,10 +125,26 @@ On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
 step in Actions run 47097865984 with WooCommerce 11.3.1, WordPress 7.1.5,
 PHP 8.3, and the pinned Ubuntu 24.04 runner. The overall run failed because
 PHP diagnostics recorded early translation loading for the WooCommerce domain
-during setup. Its source is not yet established; it is not suppressed or treated
-as an accepted exception. This is a successful sampled browser step, not a passing
+during setup. The investigation below attributes this notice; it is not suppressed
+or treated as an accepted exception. This is a successful sampled browser step, not a passing
 baseline or minimum-version declaration. Earlier runs exposed and corrected an
 unsupported moving runner image and two browser-assertion defects.
+
+Follow-up investigation on 2026-12-03 captured a PHP backtrace in disposable
+Actions run 47101888955. The call chain is plugins_loaded, Jetpack Config,
+Connection Manager, Nonce_Handler::init_schedule(), wp_schedule_event(),
+wp_get_schedules(), WC_Install::cron_schedules(), and translation of WooCommerce's
+schedule labels before init. The source is WooCommerce 11.3.1's bundled Jetpack
+connection scheduling, not WooBlocks. The retained php-debug.log artifact contains
+the stack. Earlier command-timing observations alone did not establish causation:
+removing the metadata read and reversing activation order still reproduced it.
+Both speculative explanations are rejected. Version verification now checks the
+loaded WC_VERSION in the fixture and records it in fixtures.json; it rejects a
+mismatch before writing fixture data. The original activation order is retained.
+All temporary trace probes are removed. No plugin code, scheduling state, or PHP
+diagnostic filters are altered to conceal the notice. The strict baseline remains
+failed; accepting any narrowly scoped upstream exception requires a separate
+decision. Browser success does not certify this fresh-install lifecycle behavior.
 
 ### Automated Checks
 
