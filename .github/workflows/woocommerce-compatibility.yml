@@ -60,6 +60,7 @@ jobs:
           wp config set WP_DEBUG true --raw --path="$SCREEN_SITE"
           wp config set WP_DEBUG_LOG true --raw --path="$SCREEN_SITE"
           wp config set WP_DEBUG_DISPLAY false --raw --path="$SCREEN_SITE"
+          wp config set WOOBLOCKS_TRANSLATION_TRACE 'set_error_handler(static function($severity, $message) { if (false !== strpos($message, "_load_textdomain_just_in_time")) { error_log("[DEBUG-wc-i18n] " . json_encode(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS))); } return false; })' --raw --path="$SCREEN_SITE"
           wp core install --path="$SCREEN_SITE" --url="$SCREEN_BASE_URL" --title=Screening --admin_user=screen-admin --admin_password="$SCREEN_ADMIN_PASSWORD" --admin_email=admin@example.test --skip-email
           theme="$SCREEN_SITE/wp-content/themes/wooblocks"
           mkdir -p "$theme"
