@@ -84,6 +84,10 @@ jobs:
           wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/server.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
+          wp theme install twentytwentyfive --version=1.0 --activate --path="$SCREEN_SITE"
+          export SCREEN_CONTROL_PAGE="$(wp post create --post_type=page --post_status=publish --post_title=Control --post_content='<!-- wp:woocommerce/mini-cart /-->' --porcelain --path="$SCREEN_SITE")"
+          node tools/compatibility/drawer-control.cjs
+          wp theme activate wooblocks --path="$SCREEN_SITE"
           node tools/compatibility/screen.cjs
       - name: Check PHP diagnostics
         if: always()
