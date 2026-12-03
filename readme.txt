@@ -108,18 +108,21 @@ replace the OFL terms of the recorded font files and notices.
 
 Screenshot:
 File: screenshot.png (1200 x 900).
-SHA-256: 11fe1bf4541bb64b9796c67d61f45b15b600735b749a79925812ae57389919f9
-Source evidence: README.md describes a homepage capture; local commit
-57eab47bc1f9aec701933ce0e6c898d16a001cbb added the screenshot.
-Visual inspection found no photography. On 2026-11-30 the user confirmed that
-the screenshot was captured by them or an agent working for them from the
-local storefront, rather than supplied by an unrelated party. The user also
-confirmed creation of, or redistribution/modification permission for, the
-prototype and its copy as recorded below. This is user-reported provenance,
-not independently verified capture or rights documentation. No exact capture
-date, tool, or separate creator credit was supplied. These confirmations
-resolve the previously unanswered provenance questions for this scoped audit;
-refreshing the screenshot remains a separate release task.
+SHA-256: cb78afe47bd4679074bd4521ea74faa3fb30a7a696b0ab52b2258dcc0c86d1ed
+Source: local WooBlocks homepage capture supplied by the user on 2026-12-03
+as block-themes.local_.png. The user reported using Chrome; the browser version
+and exact capture time were not supplied. Installed unchanged after verifying
+the PNG dimensions and visually reviewing the complete header, hero and its
+shopping buttons, and beginning of the next section. No photography, optional
+logo, admin bar, browser chrome, or open overlay appears. The native page
+scrollbar remains visible. WooBlocks is the capture site's configured title,
+not a hard-coded theme wordmark. The temporary title was restored afterward.
+Declared copyright/license: theme terms above; the user's existing storefront
+design/copy creation-or-permission confirmation is recorded below. Capture
+authorship/tool provenance is user-reported, not independently observed; the
+file dimensions, hash, and visible composition were independently checked.
+This replaces the older screenshot introduced in local commit
+57eab47bc1f9aec701933ce0e6c898d16a001cbb and its 2026-11-30 provenance record.
 
 == Provenance Evidence And Gallery Attribution ==
 

@@ -232,6 +232,11 @@ body {
 	margin-block: 2rem;
 }
 
+.wooblocks-catalog-toolbar .wp-block-woocommerce-catalog-sorting {
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
 .wc-block-product-template {
 	gap: 2rem;
 }
