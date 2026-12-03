@@ -164,7 +164,18 @@ All other nonempty PHP log entries fail, including warnings, deprecations, and
 fatal errors. No plugin code, cron state, debug setting, or activation order is
 changed by the exception. A successful workflow with this notice is not a clean
 pass, an upstream fix, a minimum-version declaration, or full release acceptance.
-The updated exception still requires a fresh CI run before claiming a new baseline.
+Merged-main run 47107072593 at commit 8575aff on 2026-12-03 established the
+accepted screening baseline with WordPress 7.1.5, WooCommerce 11.3.1 and PHP
+8.3.37: sampled browser journeys passed, exactly one setup notice was accepted,
+and no unexpected PHP entries were found. This remains pass with known issue.
+
+Historical discovery evidence is recorded in tools/compatibility/RESEARCH.md.
+The cross-version mini-cart screen opens the cart explicitly after navigation,
+checks an accessible populated dialog, then verifies Escape dismissal and opener
+focus, without requiring one release's aria-hidden serialization. With that
+harness, 11.3.1 passes; 10.0.0 reproducibly fails Escape dismissal on the pinned
+platform; 11.0.0 passes sampled browser journeys but fails on an unaccepted PHP
+notice. Neither older result establishes a support floor or extends the exception.
 
 Run the classifier's in-memory boundary tests with
 `node --test tools/compatibility/diagnostics.test.cjs`; the workflow also runs them
