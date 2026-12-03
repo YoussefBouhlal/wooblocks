@@ -66,7 +66,6 @@ jobs:
           cp functions.php style.css theme.json README.md readme.txt screenshot.png "$theme/"
           cp -R assets parts patterns templates "$theme/"
           wp plugin install woocommerce --version="$WC_VERSION" --activate --path="$SCREEN_SITE"
-          test "$(wp plugin get woocommerce --field=version --path="$SCREEN_SITE")" = "$WC_VERSION"
           wp theme activate wooblocks --path="$SCREEN_SITE"
           wp eval-file tools/compatibility/seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
       - name: Install pinned browser tooling

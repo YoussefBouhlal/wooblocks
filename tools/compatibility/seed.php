@@ -13,6 +13,10 @@ if ( ! class_exists( 'WooCommerce' ) ) {
 	throw new RuntimeException( 'WooCommerce did not load.' );
 }
 
+if ( ! defined( 'WC_VERSION' ) || WC_VERSION !== getenv( 'WC_VERSION' ) ) {
+	throw new RuntimeException( 'Loaded WooCommerce version does not match the requested release.' );
+}
+
 $wooblocks_registry = WP_Block_Type_Registry::get_instance();
 $wooblocks_required = array();
 foreach ( glob( get_stylesheet_directory() . '/patterns/*.php' ) as $wooblocks_pattern ) {
@@ -101,13 +105,14 @@ if ( is_wp_error( $wooblocks_customer ) ) {
 WP_CLI::line(
 	wp_json_encode(
 		array(
-			'simple'   => get_permalink( $wooblocks_simple->get_id() ),
-			'variable' => get_permalink( $wooblocks_variable->get_id() ),
-			'shop'     => wc_get_page_permalink( 'shop' ),
-			'cart'     => wc_get_cart_url(),
-			'checkout' => wc_get_checkout_url(),
-			'account'  => wc_get_page_permalink( 'myaccount' ),
-			'blocks'   => array_values( array_unique( $wooblocks_required ) ),
+			'woocommerce' => WC_VERSION,
+			'simple'      => get_permalink( $wooblocks_simple->get_id() ),
+			'variable'    => get_permalink( $wooblocks_variable->get_id() ),
+			'shop'        => wc_get_page_permalink( 'shop' ),
+			'cart'        => wc_get_cart_url(),
+			'checkout'    => wc_get_checkout_url(),
+			'account'     => wc_get_page_permalink( 'myaccount' ),
+			'blocks'      => array_values( array_unique( $wooblocks_required ) ),
 		)
 	)
 );
