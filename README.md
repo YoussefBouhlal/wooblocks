@@ -76,6 +76,51 @@ The source's newsletter, wishlist, quick view, recently viewed products, and ani
 
 ## Validation And Launch Checks
 
+### WooCommerce Compatibility Screening
+
+The separate **WooCommerce Compatibility Screening** GitHub Actions workflow is
+manual-only and is not part of the existing required checks. Run it from Actions
+with an exact numeric WooCommerce version; its initial candidate is 11.3.1.
+It pins WordPress 7.1.5 and PHP 8.3, creates a fresh database/site, copies runtime
+theme files from the selected commit, and installs WooCommerce without bypassing
+its platform requirements. It never connects to the Local development store.
+The workflow must exist on the default branch before GitHub exposes its manual
+Run workflow control. These files do not themselves constitute a successful run.
+
+The fixture checks WooCommerce block registration across shipped patterns and
+resolved theme templates, creates a simple product and a two-variation product,
+uses WooCommerce-generated block Cart/Checkout pages, and creates a disposable
+customer. Chromium screens homepage/catalog rendering, sorting selection,
+variation resolution, add-to-cart, mini-cart dismissal, persisted cart quantity,
+checkout rendering, customer sign-in, and front-page editor insertion/save/reload
+with top-level block validity checks. Browser errors and PHP diagnostics fail the
+run. A cash-on-delivery gateway is configured, but no order is submitted and no
+real payment credentials are used.
+
+Download the run's screening artifact for exact versions/theme commit, fixture
+URLs, completed browser steps, trace, failure screenshot when available, and
+server/PHP logs. An installation or setup failure may have only partial artifacts;
+inspect the Actions step logs too. Artifacts contain disposable sessions and test
+credentials, not production data, and expire after 14 days.
+
+First establish a passing baseline, then inspect historical dependencies and run
+older exact releases progressively, narrowing around reproducible failures.
+Keep WordPress/PHP fixed for that comparison where supported. An incompatible
+platform combination is not proof of a theme defect. Reproduce failures and
+distinguish theme, plugin, platform, and harness defects before choosing a floor;
+compatibility is not necessarily monotonic across releases. Record the commit,
+all three platform versions, run reference, outcomes, and exclusions for each
+candidate. This workflow records a commit, not a release-ZIP acceptance result.
+
+A passing screen is not a support promise or full acceptance. It does not cover
+every template/pattern editor round trip, nested pattern validity, all block
+attribute schemas, sorting correctness/pagination, product gallery interactions,
+responsive/keyboard/screen-reader acceptance, shipping/taxes/coupons, payment
+errors, completed orders, or the full WordPress/PHP matrix. Those retain their
+separate production-checklist tasks. Test the proposed floor more thoroughly and
+against the platform combinations we intend to advertise before publishing a
+minimum supported version. No WooCommerce minimum has yet been established.
+
 ### Automated Checks
 
 Development tools require Composer 2, PHP 7.4 or later, and Node 24.15 or later (or a supported Node version listed in package.json). From the theme repository:
