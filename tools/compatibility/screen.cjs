@@ -69,15 +69,15 @@ async function main() {
 			.getByRole( 'button', { name: 'Add to cart', exact: true } )
 			.last()
 			.click();
-		const drawer = page.locator( '.wc-block-mini-cart__drawer' );
-		if ( ( await drawer.getAttribute( 'aria-hidden' ) ) !== 'false' ) {
-			await page.locator( '.wc-block-mini-cart__button' ).click();
-		}
-		await expect( drawer ).toHaveAttribute( 'aria-hidden', 'false' );
+		await visit( '/' );
+		await page.locator( '.wc-block-mini-cart__button' ).click();
+		const drawer = page
+			.getByRole( 'dialog' )
+			.and( page.locator( '.wc-block-mini-cart__drawer' ) );
 		await expect( drawer ).toBeVisible();
 		await expect( drawer ).toContainText( 'Screening shirt' );
 		await page.keyboard.press( 'Escape' );
-		await expect( drawer ).toHaveAttribute( 'aria-hidden', 'true' );
+		await expect( drawer ).toBeHidden();
 		await expect(
 			page.locator( '.wc-block-mini-cart__button' )
 		).toBeFocused();
