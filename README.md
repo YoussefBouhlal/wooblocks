@@ -210,10 +210,47 @@ verification of advertised platform combinations remain release requirements.
 Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8
 and 7.1.5 on PHP 7.4 and 8.3. Both WooCommerce 11.0.0 and 11.3.1 screens remain
 on WordPress 7.1.5 / PHP 8.3; the publishing minimum is not a commerce-platform
-claim. Fresh acceptance runs for this policy revision are pending. The records
+claim. Fresh acceptance runs for this policy revision passed as recorded below.
+The scoped editor task is complete, not full release acceptance. The records
 below are chronological evidence; earlier references to required 6.7 acceptance,
 unchanged defaults, or no approved support-floor change are superseded by this
 decision, not rewritten as passes. No diagnostic exception is added.
+
+At policy commit 869a48e3a9dd8d70e713aeb2f6c5090aa7a0a644, publishing run
+47324999405 passed all four approved pairs (WordPress 6.8 / 7.1.5, PHP 7.4.33 /
+8.3.37). Each completed 28 available editor round trips, six explicit commerce
+dependencies, four publishing journey groups, and clean browser/PHP diagnostics.
+WooCommerce 11.3.1 run 47325012753 and 11.0.0 run 47326228409 passed on WordPress
+7.1.5 / PHP 8.3.37: all 34 round trips, seven storefront journeys, no browser
+errors, and only their existing approved setup notices (pass with known issue).
+Both required Theme Checks runs passed. Downloaded artifacts independently verify
+complete inventory, results, version records, and the exact policy revision under
+ignored `.cache/editor-policy-publishing`, `.cache/editor-policy-wc113`, and
+`.cache/editor-policy-wc110-repeat`; Actions artifacts have 14-day retention.
+
+The first 11.0.0 invocation, run 47325005975 on that same commit, failed despite
+completing all editor/browser journeys. The strict gate rejected 14 return-type
+deprecations in WP-CLI's bundled Symfony Finder, already present in the
+before-theme-activation snapshot, with paths under phar:///usr/local/bin/wp-cli.
+The unchanged fresh repeat above passed without those entries. This is a retained
+failed tooling invocation, not an accepted diagnostic or proof of its root cause;
+the repeat establishes a passing screen, not guaranteed CI reproducibility.
+Its complete original logs are retained under ignored `.cache/editor-policy-wc110`.
+No error filtering, log clearing, dependency workaround, or exception expansion
+was introduced. Attribute any recurrence before calling the tooling defect fixed.
+
+Completion covers the agreed shipped layouts and environments only. Hidden
+patterns are instantiated in Group-wrapped editable template contexts; six
+plugin-dependent layouts remain unavailable without WooCommerce and are never
+counted as passes there. Commerce on WordPress 6.8, arbitrary merchant content,
+all intermediate platform versions, frontend visual acceptance of every saved
+layout, and extracted release-ZIP acceptance are not established. Historical
+6.7 failures remain outside support rather than waived. PR #29 remains unmerged;
+the Local store is untouched.
+
+The following paragraphs record the investigation chronologically. Pending/open
+acceptance and unchanged-policy statements describe their historical stage, not
+the completed current scope above.
 
 Both manual compatibility workflows now require an editor audit of all 15 shipped
 templates, both template parts, and all 17 patterns. Complete cross-platform
