@@ -331,6 +331,33 @@ exception, support-floor change, or merge was introduced. WordPress 6.7 remains
 an overall failed screen; later maintenance-release screening or an explicitly
 approved known-issue policy is needed before complete acceptance.
 
+#### WordPress 6.7 Maintenance Screening
+
+The manual publishing workflow accepts an explicit choice of the established
+matrix, WordPress 6.7.1, or WordPress 6.7.12. Candidate choices run both PHP 7.4
+and 8.3; the default remains WordPress 6.7 / 7.1.5 on both PHP versions. These
+are investigation inputs, not support declarations. Diagnostic rules, theme
+metadata, Local, and the existing support policy are unchanged.
+
+On 2026-12-04, commit 70df7a5 screened 6.7.1 in run 47320890138 and 6.7.12 in
+run 47320896036. Every pair completed 28 available editor round trips and recorded
+six WooCommerce dependencies, but all four overall screens failed. Loaded
+WordPress versions exactly matched their requests; PHP versions were 7.4.33 and
+8.3.37. Both releases reproduced two browser 403s and the core autosaves-controller
+line 167 null-parent diagnostics. The retained 6.7.12 / PHP 8.3 trace identifies
+GET /wp/v2/template-parts/wooblocks//footer/autosaves and the corresponding header
+endpoint. Only the pre-existing deliberate document 404s were classified as
+expected; no new browser or PHP exception was introduced.
+
+Artifacts independently verified these results and are downloaded to ignored
+`.cache/editor-maintenance-671` and `.cache/editor-maintenance-6712`, with 14-day
+Actions retention. Both required Theme Checks runs passed for the screened commit;
+those checks do not override these failed publishing screens. Neither tested
+maintenance release supplies a clean replacement for 6.7. Releases 6.7.2 through
+6.7.11 were not screened, and no monotonic failure boundary or later-version
+support floor is established. Complete editor acceptance remains open, PR #29 is
+unmerged, and no diagnostic waiver or support change is approved.
+
 ### Recorded WooCommerce Screening Evidence
 
 On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
