@@ -122,7 +122,6 @@ async function auditEditorLayouts( page, output ) {
 						.selectBlock( part.clientId );
 				}, layout.slug );
 				await page
-					.frameLocator( 'iframe[name="editor-canvas"]' )
 					.getByRole( 'button', { name: /^(Edit|Edit original)$/ } )
 					.click();
 				record.navigation = 'native-template-part-toolbar';
