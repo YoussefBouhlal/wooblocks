@@ -80,8 +80,6 @@ jobs:
           cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-before-activation.log"
           wp theme activate wooblocks --path="$SCREEN_SITE"
           cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-after-activation.log"
-          wp eval-file tools/compatibility/publishing-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
-          wp eval-file tools/compatibility/editor-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/editor-fixtures.json"
       - name: Install pinned browser tooling
         run: |
           set -euo pipefail
@@ -96,6 +94,9 @@ jobs:
           wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/server.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
+          node tools/compatibility/fresh-install.cjs
+          wp eval-file tools/compatibility/publishing-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
+          wp eval-file tools/compatibility/editor-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/editor-fixtures.json"
           node tools/compatibility/publishing-screen.cjs
       - name: Require complete evidence and clean diagnostics
         if: always()
@@ -109,6 +110,8 @@ jobs:
           node tools/compatibility/publishing-diagnostics.cjs
           node --test tools/compatibility/editor-layouts.test.cjs
           node tools/compatibility/editor-evidence.cjs
+          node --test tools/compatibility/fresh-install.test.cjs
+          node tools/compatibility/fresh-install.cjs --verify
       - name: Preserve publishing evidence
         if: always()
         uses: actions/upload-artifact@v4

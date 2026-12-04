@@ -19,6 +19,7 @@ jobs:
     env:
       WC_VERSION: ${{ inputs.woocommerce }}
       WP_VERSION: '7.1.5'
+      SCREEN_PHP_SERIES: '8.3'
       WP_CLI_CACHE_DIR: ${{ github.workspace }}/.cache/wp-cli-cache
       SCREEN_SITE: ${{ github.workspace }}/.cache/woocommerce-screen
       SCREEN_OUTPUT: ${{ github.workspace }}/.cache/screen-results
@@ -70,8 +71,6 @@ jobs:
           cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-before-activation.log"
           wp theme activate wooblocks --path="$SCREEN_SITE"
           cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-after-activation.log"
-          wp eval-file tools/compatibility/seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
-          wp eval-file tools/compatibility/editor-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/editor-fixtures.json"
       - name: Install pinned browser tooling
         run: |
           cp tools/compatibility/package.json "$SCREEN_TOOLS/"
@@ -85,6 +84,9 @@ jobs:
           wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/server.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
+          node tools/compatibility/fresh-install.cjs
+          wp eval-file tools/compatibility/seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
+          wp eval-file tools/compatibility/editor-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/editor-fixtures.json"
           node tools/compatibility/screen.cjs
       - name: Check PHP diagnostics
         if: always()
@@ -98,6 +100,8 @@ jobs:
           node tools/compatibility/diagnostics.cjs
           node --test tools/compatibility/editor-layouts.test.cjs
           node tools/compatibility/editor-evidence.cjs
+          node --test tools/compatibility/fresh-install.test.cjs
+          node tools/compatibility/fresh-install.cjs --verify
       - name: Preserve screening evidence
         if: always()
         uses: actions/upload-artifact@v4
