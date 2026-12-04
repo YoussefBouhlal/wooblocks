@@ -28,6 +28,10 @@ _Avoid_: Demo store, replacement checkout
 The oldest WooCommerce release WooBlocks commits to supporting for its storefront, distinct from an older release that might happen to work.
 _Avoid_: Oldest possible version, currently installed version
 
+**Publishing minimum**:
+The oldest WordPress and PHP releases WooBlocks commits to supporting without WooCommerce, distinct from the platform requirements of its commerce integration.
+_Avoid_: Commerce minimum, currently installed platform
+
 **WooCommerce compatibility screening**:
 A limited assessment of WooBlocks storefront behavior on a specific WooCommerce, WordPress, and PHP combination, not complete storefront acceptance or a support promise.
 _Avoid_: Full certification, guaranteed compatibility

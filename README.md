@@ -4,15 +4,19 @@ A standalone WordPress block theme for an editorial fashion storefront, with mer
 
 ## Requirements
 
-- WordPress 6.7 or later and PHP 7.4 or later.
+- WordPress 6.8 or later and PHP 7.4 or later.
 - WooCommerce 11.0.0 or later for commerce. WooCommerce is not bundled or installed automatically.
 - Products, categories, shipping, taxes, and payment gateways configured in WooCommerce.
 
 The theme works as a publishing site without WooCommerce. Commerce is unavailable until that dependency is installed. SureCart is not a replacement for this theme's WooCommerce integration.
 
-WordPress 6.7 / PHP 7.4 remain the publishing minimums. The sampled publishing
-matrix passed on WordPress 6.7 and 7.1.5, each with PHP 7.4.33 and 8.3.37,
-without active plugins. This is functional screening of those combinations,
+WordPress **6.8** and PHP **7.4** are the publishing minimums, approved on
+2026-12-04 after clean publishing/editor screening on WordPress 6.8 and 7.1.5,
+each with PHP 7.4.33 and 8.3.37, without active plugins. Earlier WordPress releases
+are outside the supported publishing range. WordPress 6.7, 6.7.1, and 6.7.12
+failed the expanded editor diagnostic gate; earlier narrower publishing passes
+do not establish current support. This policy supersedes the historical 6.7
+minimum and pending-floor statements below. It is sampled functional screening,
 not certification of every intervening version or complete release acceptance.
 Use maintained platform versions; a compatibility minimum is not a recommendation
 to downgrade. Commerce requirements remain separate.
@@ -106,7 +110,7 @@ The source's newsletter, wishlist, quick view, recently viewed products, and ani
 
 The manual-only **Publishing Compatibility Screening** workflow is separate from
 the required checks and the WooCommerce screen. It screens four disposable
-combinations: WordPress 6.7 and 7.1.5, each on PHP 7.4 and 8.3. Releases are
+combinations: WordPress 6.8 and 7.1.5, each on PHP 7.4 and 8.3. Releases are
 explicitly selected rather than resolved through `latest`; actual PHP patch
 versions and the theme commit are recorded. WordPress installation must satisfy
 core's platform requirements; no requirement is bypassed. No plugins are active.
@@ -202,6 +206,14 @@ as documented in the support policy above; broader acceptance at that floor and
 verification of advertised platform combinations remain release requirements.
 
 ### Complete Editor Round Trips
+
+Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8
+and 7.1.5 on PHP 7.4 and 8.3. Both WooCommerce 11.0.0 and 11.3.1 screens remain
+on WordPress 7.1.5 / PHP 8.3; the publishing minimum is not a commerce-platform
+claim. Fresh acceptance runs for this policy revision are pending. The records
+below are chronological evidence; earlier references to required 6.7 acceptance,
+unchanged defaults, or no approved support-floor change are superseded by this
+decision, not rewritten as passes. No diagnostic exception is added.
 
 Both manual compatibility workflows now require an editor audit of all 15 shipped
 templates, both template parts, and all 17 patterns. Complete cross-platform
@@ -475,9 +487,9 @@ npm run lint
 
 Commit both lockfiles whenever dependencies change. CI uses `composer install` and `npm ci` to install locked dependencies. `composer lint:fix`, `npm run lint:css -- --fix`, and `npm run lint:js -- --fix` apply mechanical corrections; review their diffs before committing.
 
-PHP_CodeSniffer runs the full WordPress standard over theme PHP. JavaScript and CSS use `@wordpress/scripts`; JavaScript checks include development scripts and automatically discover future theme source. An explicit message reports when no theme JavaScript exists. CSS permits WordPress/WooCommerce-owned class names without exempting theme classes. JSON validation downloads the WordPress 6.7 schema and fails on download, parsing, or validation errors.
+PHP_CodeSniffer runs the full WordPress standard over theme PHP. JavaScript and CSS use `@wordpress/scripts`; JavaScript checks include development scripts and automatically discover future theme source. An explicit message reports when no theme JavaScript exists. CSS permits WordPress/WooCommerce-owned class names without exempting theme classes. JSON validation downloads the WordPress 6.8 schema and fails on download, parsing, or validation errors.
 
-The Theme Checks workflow runs on every pull request and push, and can be run manually. It checks PHP syntax on 7.4 and 8.3, standards on PHP 8.3, and Theme Check 20260901 on WordPress 6.7 and the stable release resolved at runtime (`latest`). Theme Check runs against a source-only theme copy in a disposable installation with no WooCommerce dependency; it does not use or change the Local site. Its native exit status gates CI, with advisory output retained in job logs. Tooling and dependency directories are not part of the checked runtime theme.
+The Theme Checks workflow runs on every pull request and push, and can be run manually. It checks PHP syntax on 7.4 and 8.3, standards on PHP 8.3, and Theme Check 20260901 on WordPress 6.8 and the stable release resolved at runtime (`latest`). Theme Check runs against a source-only theme copy in a disposable installation with no WooCommerce dependency; it does not use or change the Local site. Its native exit status gates CI, with advisory output retained in job logs. Tooling and dependency directories are not part of the checked runtime theme.
 
 The CI theme copy includes readme.txt (license and copyright information) and screenshot.png (a genuine 1200 x 900 homepage capture). Keep these distribution files in the copy when changing the workflow; Theme Check requires them as well as the Author header in style.css. Update the screenshot when the theme's appearance changes.
 

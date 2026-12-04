@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        wordpress: ${{ fromJSON(inputs.wordpress == '6.7.1' && '["6.7.1"]' || inputs.wordpress == '6.7.12' && '["6.7.12"]' || inputs.wordpress == '6.8' && '["6.8"]' || '["6.7","7.1.5"]') }}
+        wordpress: ${{ fromJSON(inputs.wordpress == '6.7.1' && '["6.7.1"]' || inputs.wordpress == '6.7.12' && '["6.7.12"]' || inputs.wordpress == '6.8' && '["6.8"]' || '["6.8","7.1.5"]') }}
         php: ['7.4', '8.3']
     env:
       WP_VERSION: ${{ matrix.wordpress }}
