@@ -27,12 +27,103 @@ async function auditEditorLayouts( page, output ) {
 			inventory,
 			'Fixture inventory must match every shipped layout in sorted order'
 		);
-		for ( const layout of layouts ) {
-			const record = { ...layout, success: false, stage: 'open' };
-			results.layouts.push( record );
+		if ( woocommerce === false ) {
 			await page.goto(
-				`/wp-admin/site-editor.php?postId=${ encodeURIComponent( layout.id ) }&postType=${ layout.host }&canvas=edit`
+				'/wp-admin/site-editor.php?postId=wooblocks%2F%2Fpage&postType=wp_template&canvas=edit'
 			);
+			await expect
+				.poll(
+					() =>
+						page.evaluate(
+							() =>
+								globalThis.wp?.blocks?.getBlockTypes().length ||
+								0
+						),
+					{ timeout: 60000 }
+				)
+				.toBeGreaterThan( 0 );
+		}
+		for ( const layout of layouts ) {
+			const { content, ...identity } = layout;
+			const record = { ...identity, success: false, stage: 'open' };
+			results.layouts.push( record );
+			if ( woocommerce === false ) {
+				assert.equal(
+					typeof content,
+					'string',
+					'Resolved fixture content is required'
+				);
+				const preflight = await page.evaluate( ( markup ) => {
+					const blocks = globalThis.wp.blocks.parse( markup );
+					return {
+						blocks,
+						serialized: blocks,
+						registered: globalThis.wp.blocks
+							.getBlockTypes()
+							.map( ( block ) => block.name ),
+					};
+				}, content );
+				const dependencies = unavailableCommerceBlocks(
+					preflight,
+					woocommerce
+				);
+				if ( dependencies.length ) {
+					record.stage = 'dependency-unavailable';
+					record.dependencies = dependencies;
+					record.classification = 'resolved-content-preflight';
+					continue;
+				}
+			}
+			if (
+				process.env.WP_VERSION === '6.7' &&
+				layout.type === 'wp_template_part'
+			) {
+				await page.goto(
+					'/wp-admin/site-editor.php?postId=wooblocks%2F%2Fpage&postType=wp_template&canvas=edit'
+				);
+				await expect
+					.poll(
+						() =>
+							page.evaluate(
+								( slug ) =>
+									globalThis.wp?.data
+										?.select( 'core/block-editor' )
+										?.getBlocks()
+										.some(
+											( block ) =>
+												block.name ===
+													'core/template-part' &&
+												block.attributes.slug === slug
+										),
+								layout.slug
+							),
+						{ timeout: 60000 }
+					)
+					.toBe( true );
+				await page.evaluate( ( slug ) => {
+					const { wp } = globalThis;
+					const part = wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.find(
+							( block ) =>
+								block.name === 'core/template-part' &&
+								block.attributes.slug === slug
+						);
+					wp.data
+						.dispatch( 'core/block-editor' )
+						.selectBlock( part.clientId );
+				}, layout.slug );
+				await page
+					.locator( '.block-editor-block-toolbar' )
+					.getByRole( 'button', { name: /^(Edit|Edit original)$/ } )
+					.click();
+				record.navigation = 'native-template-part-toolbar';
+			} else {
+				await page.goto(
+					`/wp-admin/site-editor.php?postId=${ encodeURIComponent( layout.id ) }&postType=${ layout.host }&canvas=edit`
+				);
+			}
 			await expect
 				.poll(
 					() =>
@@ -49,6 +140,7 @@ async function auditEditorLayouts( page, output ) {
 					{ timeout: 60000 }
 				)
 				.toEqual( { id: layout.id, loaded: true } );
+			record.editorURL = page.url();
 			record.stage = 'validate-before';
 			const before = await snapshot( page );
 			const unavailable = unavailableCommerceBlocks(

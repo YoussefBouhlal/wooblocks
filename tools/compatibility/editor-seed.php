@@ -22,11 +22,12 @@ foreach ( array(
 			throw new RuntimeException( 'Missing shipped editor layout: ' . esc_html( $wooblocks_id ) );
 		}
 		$wooblocks_layouts[] = array(
-			'type'   => $wooblocks_type,
-			'slug'   => $wooblocks_slug,
-			'id'     => $wooblocks_id,
-			'host'   => $wooblocks_type,
-			'source' => $wooblocks_template->source,
+			'type'    => $wooblocks_type,
+			'slug'    => $wooblocks_slug,
+			'id'      => $wooblocks_id,
+			'host'    => $wooblocks_type,
+			'source'  => $wooblocks_template->source,
+			'content' => serialize_blocks( resolve_pattern_blocks( parse_blocks( $wooblocks_template->content ) ) ),
 		);
 	}
 }
@@ -66,6 +67,7 @@ foreach ( glob( get_stylesheet_directory() . '/patterns/*.php' ) as $wooblocks_f
 		'host'     => 'wp_template',
 		'pattern'  => $wooblocks_name,
 		'inserter' => $wooblocks_pattern['inserter'] ?? true,
+		'content'  => $wooblocks_content,
 	);
 }
 
