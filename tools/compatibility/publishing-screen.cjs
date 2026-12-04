@@ -181,7 +181,7 @@ async function main() {
 			await expect( page.locator( 'main' ) ).toContainText(
 				'Protected publishing body'
 			);
-			await visit( '/' );
+			await visit( fixtures.page );
 			const navigation = page.locator( 'header nav' );
 			if ( width === 390 ) {
 				const opener = navigation.locator(
@@ -196,8 +196,8 @@ async function main() {
 				);
 				await expect( opener ).toBeFocused();
 			}
-			const pageLink = navigation.getByRole( 'link', {
-				name: 'Publishing page',
+			const homeLink = navigation.getByRole( 'link', {
+				name: 'Home',
 				exact: true,
 			} );
 			if ( width === 390 ) {
@@ -207,11 +207,14 @@ async function main() {
 					)
 					.click();
 			}
-			await pageLink.focus();
+			await homeLink.focus();
 			await page.keyboard.press( 'Enter' );
-			await expect( page.locator( 'main' ) ).toContainText(
-				'Ordinary page body'
+			await expect( page ).toHaveURL(
+				`${ process.env.SCREEN_BASE_URL }/`
 			);
+			await expect(
+				page.locator( 'main .wp-block-post-title' ).first()
+			).toBeVisible();
 			await page.screenshot( {
 				path: join( output, `publishing-${ width }.png` ),
 				fullPage: true,
