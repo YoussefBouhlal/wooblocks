@@ -2,6 +2,7 @@ const assert = require( 'node:assert/strict' );
 const { readFileSync, writeFileSync } = require( 'node:fs' );
 const { join } = require( 'node:path' );
 const { chromium, expect } = require( '@playwright/test' );
+const { auditEditorLayouts } = require( './editor-screen.cjs' );
 
 async function main() {
 	const baseURL = process.env.SCREEN_BASE_URL;
@@ -140,6 +141,7 @@ async function main() {
 			.fill( process.env.SCREEN_ADMIN_PASSWORD );
 		await page.locator( '#wp-submit' ).click();
 		await page.waitForURL( '**/wp-admin/**' );
+		await auditEditorLayouts( page, output );
 		await page.goto(
 			'/wp-admin/site-editor.php?postId=wooblocks%2F%2Ffront-page&postType=wp_template&canvas=edit'
 		);
@@ -198,7 +200,7 @@ async function main() {
 			'Invalid or unregistered editor blocks'
 		);
 		passed.push(
-			'Front-page editor insert, save, reload, top-level block validation'
+			'Front-page editor insert, save, reload, recursive block validation'
 		);
 		assert.deepEqual( errors, [], 'Unexpected browser errors' );
 	} catch ( error ) {

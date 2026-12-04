@@ -28,6 +28,10 @@ _Avoid_: Demo store, replacement checkout
 The oldest WooCommerce release WooBlocks commits to supporting for its storefront, distinct from an older release that might happen to work.
 _Avoid_: Oldest possible version, currently installed version
 
+**Publishing minimum**:
+The oldest WordPress and PHP releases WooBlocks commits to supporting without WooCommerce, distinct from the platform requirements of its commerce integration.
+_Avoid_: Commerce minimum, currently installed platform
+
 **WooCommerce compatibility screening**:
 A limited assessment of WooBlocks storefront behavior on a specific WooCommerce, WordPress, and PHP combination, not complete storefront acceptance or a support promise.
 _Avoid_: Full certification, guaranteed compatibility
@@ -47,6 +51,18 @@ _Avoid_: Saved template, merchant layout
 **Saved template**:
 A merchant-saved page layout that overrides its shipped template.
 _Avoid_: Shipped template, theme default
+
+**Shipped pattern**:
+A reusable arrangement of blocks supplied by WooBlocks, including arrangements used internally by templates rather than offered in the inserter.
+_Avoid_: Saved template, synced pattern
+
+**Pattern round trip**:
+Editing, saving, and reopening the blocks instantiated from a shipped pattern in a suitable editable layout, distinct from editing the pattern's source or creating a synced pattern.
+_Avoid_: Pattern source edit, synced-pattern audit
+
+**WooCommerce-dependent layout**:
+A shipped layout containing blocks that require WooCommerce to be available for editing, distinct from a publishing layout or an available publishing fallback.
+_Avoid_: Broken publishing layout, plugin-free commerce layout
 
 **Editorial section**:
 A curated presentation of imagery and copy, such as a seasonal story or collection promotion. Its promotional claims do not establish actual prices or discounts.

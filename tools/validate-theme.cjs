@@ -2,7 +2,7 @@ const { readFileSync } = require( 'node:fs' );
 const Ajv = require( 'ajv' );
 
 async function main() {
-	const response = await fetch( 'https://schemas.wp.org/wp/6.7/theme.json' );
+	const response = await fetch( 'https://schemas.wp.org/wp/6.8/theme.json' );
 	if ( ! response.ok ) {
 		throw new Error( `Schema download failed: HTTP ${ response.status }` );
 	}
@@ -15,11 +15,11 @@ async function main() {
 	const validate = ajv.compile( schema );
 	const theme = JSON.parse( readFileSync( 'theme.json', 'utf8' ) );
 	if (
-		theme.$schema !== 'https://schemas.wp.org/wp/6.7/theme.json' ||
+		theme.$schema !== 'https://schemas.wp.org/wp/6.8/theme.json' ||
 		theme.version !== 3
 	) {
 		throw new Error(
-			'Expected theme.json version 3 and the WordPress 6.7 schema.'
+			'Expected theme.json version 3 and the WordPress 6.8 schema.'
 		);
 	}
 	if ( ! validate( theme ) ) {
@@ -27,7 +27,7 @@ async function main() {
 			ajv.errorsText( validate.errors, { separator: '\n' } )
 		);
 	}
-	process.stdout.write( 'theme.json passes the WordPress 6.7 schema.\n' );
+	process.stdout.write( 'theme.json passes the WordPress 6.8 schema.\n' );
 }
 
 main().catch( ( error ) => {

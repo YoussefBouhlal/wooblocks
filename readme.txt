@@ -1,5 +1,5 @@
 === WooBlocks ===
-Requires at least: 6.7
+Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 7.4
 Version: 1.0.0
@@ -22,9 +22,12 @@ are suppressed, with shopping-unavailable messages for store interfaces.
 Saved layouts retain precedence; custom shopping copy and links are not rewritten.
 See README.md for setup, development checks, and the functional launch checklist.
 
-WordPress 6.7 and PHP 7.4 are the advertised publishing minimums. Functional
-publishing screening passed on WordPress 6.7 and 7.1.5, each with PHP 7.4.33 and
-8.3.37, without active plugins. See README.md for exact evidence and limitations.
+WordPress 6.8 and PHP 7.4 are the publishing minimums, approved on 2026-12-04.
+Earlier WordPress releases are outside the supported publishing range. Functional
+publishing and editor screening passed on WordPress 6.8 and 7.1.5, each with PHP
+7.4.33 and 8.3.37, without active plugins. WordPress 6.7, 6.7.1, and 6.7.12 failed
+the later editor diagnostic gate; their earlier narrower passes do not establish
+current support. See README.md for exact evidence and limitations.
 This is not complete release acceptance; the Tested up to header does not certify
 every PHP/WordPress combination. Commerce platform requirements remain separate.
 

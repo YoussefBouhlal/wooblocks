@@ -4,15 +4,19 @@ A standalone WordPress block theme for an editorial fashion storefront, with mer
 
 ## Requirements
 
-- WordPress 6.7 or later and PHP 7.4 or later.
+- WordPress 6.8 or later and PHP 7.4 or later.
 - WooCommerce 11.0.0 or later for commerce. WooCommerce is not bundled or installed automatically.
 - Products, categories, shipping, taxes, and payment gateways configured in WooCommerce.
 
 The theme works as a publishing site without WooCommerce. Commerce is unavailable until that dependency is installed. SureCart is not a replacement for this theme's WooCommerce integration.
 
-WordPress 6.7 / PHP 7.4 remain the publishing minimums. The sampled publishing
-matrix passed on WordPress 6.7 and 7.1.5, each with PHP 7.4.33 and 8.3.37,
-without active plugins. This is functional screening of those combinations,
+WordPress **6.8** and PHP **7.4** are the publishing minimums, approved on
+2026-12-04 after clean publishing/editor screening on WordPress 6.8 and 7.1.5,
+each with PHP 7.4.33 and 8.3.37, without active plugins. Earlier WordPress releases
+are outside the supported publishing range. WordPress 6.7, 6.7.1, and 6.7.12
+failed the expanded editor diagnostic gate; earlier narrower publishing passes
+do not establish current support. This policy supersedes the historical 6.7
+minimum and pending-floor statements below. It is sampled functional screening,
 not certification of every intervening version or complete release acceptance.
 Use maintained platform versions; a compatibility minimum is not a recommendation
 to downgrade. Commerce requirements remain separate.
@@ -106,7 +110,7 @@ The source's newsletter, wishlist, quick view, recently viewed products, and ani
 
 The manual-only **Publishing Compatibility Screening** workflow is separate from
 the required checks and the WooCommerce screen. It screens four disposable
-combinations: WordPress 6.7 and 7.1.5, each on PHP 7.4 and 8.3. Releases are
+combinations: WordPress 6.8 and 7.1.5, each on PHP 7.4 and 8.3. Releases are
 explicitly selected rather than resolved through `latest`; actual PHP patch
 versions and the theme commit are recorded. WordPress installation must satisfy
 core's platform requirements; no requirement is bypassed. No plugins are active.
@@ -119,8 +123,8 @@ Break content pagination, and keyboard navigation. They then switch the disposab
 site to a static homepage with a separate posts index and verify both widths.
 A desktop Site Editor check inserts a paragraph into the page template's main
 region, saves, reloads, checks block validity recursively, and verifies the marker
-on the frontend. It is not the separate every-template/pattern persistence audit
-or a repeat accessibility audit.
+on the frontend. The complete editor round-trip audit described below also runs
+on each pair. Neither check is a repeat accessibility audit.
 
 Unexpected browser errors, PHP diagnostics, setup stderr, version mismatches,
 missing evidence, or failed journeys fail the screen. No WooCommerce diagnostic
@@ -170,7 +174,8 @@ uses WooCommerce-generated block Cart/Checkout pages, and creates a disposable
 customer. Chromium screens homepage/catalog rendering, sorting selection,
 variation resolution, add-to-cart, mini-cart dismissal, persisted cart quantity,
 checkout rendering, customer sign-in, and front-page editor insertion/save/reload
-with top-level block validity checks. Browser errors and unexpected PHP log entries
+with recursive block validity checks. The complete editor audit below also runs.
+Browser errors and unexpected PHP log entries
 fail the run. The single known setup-notice exception is described below.
 A cash-on-delivery gateway is configured, but no order is submitted and no
 real payment credentials are used.
@@ -193,13 +198,245 @@ all three platform versions, run reference, outcomes, and exclusions for each
 candidate. This workflow records a commit, not a release-ZIP acceptance result.
 
 A passing screen is not a support promise or full acceptance. It does not cover
-every template/pattern editor round trip, nested pattern validity, all block
-attribute schemas, sorting correctness/pagination, product gallery interactions,
+all block attribute schemas, sorting correctness/pagination, product gallery interactions,
 responsive/keyboard/screen-reader acceptance, shipping/taxes/coupons, payment
 errors, completed orders, or the full WordPress/PHP matrix. Those retain their
 separate production-checklist tasks. The selected minimum is WooCommerce 11.0.0,
 as documented in the support policy above; broader acceptance at that floor and
 verification of advertised platform combinations remain release requirements.
+
+### Complete Editor Round Trips
+
+Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8
+and 7.1.5 on PHP 7.4 and 8.3. Both WooCommerce 11.0.0 and 11.3.1 screens remain
+on WordPress 7.1.5 / PHP 8.3; the publishing minimum is not a commerce-platform
+claim. Fresh acceptance runs for this policy revision passed as recorded below.
+The scoped editor task is complete, not full release acceptance. The records
+below are chronological evidence; earlier references to required 6.7 acceptance,
+unchanged defaults, or no approved support-floor change are superseded by this
+decision, not rewritten as passes. No diagnostic exception is added.
+
+At policy commit 869a48e3a9dd8d70e713aeb2f6c5090aa7a0a644, publishing run
+47324999405 passed all four approved pairs (WordPress 6.8 / 7.1.5, PHP 7.4.33 /
+8.3.37). Each completed 28 available editor round trips, six explicit commerce
+dependencies, four publishing journey groups, and clean browser/PHP diagnostics.
+WooCommerce 11.3.1 run 47325012753 and 11.0.0 run 47326228409 passed on WordPress
+7.1.5 / PHP 8.3.37: all 34 round trips, seven storefront journeys, no browser
+errors, and only their existing approved setup notices (pass with known issue).
+Both required Theme Checks runs passed. Downloaded artifacts independently verify
+complete inventory, results, version records, and the exact policy revision under
+ignored `.cache/editor-policy-publishing`, `.cache/editor-policy-wc113`, and
+`.cache/editor-policy-wc110-repeat`; Actions artifacts have 14-day retention.
+
+The first 11.0.0 invocation, run 47325005975 on that same commit, failed despite
+completing all editor/browser journeys. The strict gate rejected 14 return-type
+deprecations in WP-CLI's bundled Symfony Finder, already present in the
+before-theme-activation snapshot, with paths under phar:///usr/local/bin/wp-cli.
+The unchanged fresh repeat above passed without those entries. This is a retained
+failed tooling invocation, not an accepted diagnostic or proof of its root cause;
+the repeat establishes a passing screen, not guaranteed CI reproducibility.
+Its complete original logs are retained under ignored `.cache/editor-policy-wc110`.
+No error filtering, log clearing, dependency workaround, or exception expansion
+was introduced. Attribute any recurrence before calling the tooling defect fixed.
+
+Completion covers the agreed shipped layouts and environments only. Hidden
+patterns are instantiated in Group-wrapped editable template contexts; six
+plugin-dependent layouts remain unavailable without WooCommerce and are never
+counted as passes there. Commerce on WordPress 6.8, arbitrary merchant content,
+all intermediate platform versions, frontend visual acceptance of every saved
+layout, and extracted release-ZIP acceptance are not established. Historical
+6.7 failures remain outside support rather than waived. PR #29 remains unmerged;
+the Local store is untouched.
+
+The following paragraphs record the investigation chronologically. Pending/open
+acceptance and unchanged-policy statements describe their historical stage, not
+the completed current scope above.
+
+Both manual compatibility workflows now require an editor audit of all 15 shipped
+templates, both template parts, and all 17 patterns. Complete cross-platform
+acceptance remains unestablished. Acceptance requires passing runs on all four publishing
+pairs and WooCommerce 11.0.0 and 11.3.1 on WordPress 7.1.5 / PHP 8.3. Local remains
+untouched; no support claim or diagnostic exception is changed.
+
+The user refined plugin-off acceptance on 2026-12-04 after the first run exposed
+unsupported catalog blocks: every layout remains inventoried, but verified
+WooCommerce-dependent layouts are explicitly unavailable when the plugin is off,
+not round-trip passes. Every available publishing layout must pass on each
+publishing pair; all 34 layouts must pass on each commerce pair. No plugin-free
+commerce replacements or persistent publishing overrides are introduced.
+
+The disposable fixture exporter enumerates the actual shipped files, requires
+templates and parts to resolve from the theme, and reads each pattern through
+WordPress's registered pattern registry, including `Inserter: no` patterns.
+Patterns are instantiated into isolated Group-wrapped custom template hosts, not converted to
+synced patterns. The host permits layout and template-context blocks without
+altering the distributed PHP pattern. Environment-specific content and existing
+publishing fallbacks are tested as WordPress exposes them. Unavailable
+classification requires WooCommerce to be absent and both editor/serialized trees
+to contain only unsupported placeholders whose original names identify WooCommerce
+blocks, with no unrelated invalid blocks. They are not edited, stripped, or counted
+as passes. Unknown dependencies and commerce-run placeholders still fail.
+
+Each layout must open with registered, recursively valid blocks and no recovery
+warnings. The audit edits existing heading, paragraph, or button content. Where
+there is no editable text, it changes padding on an existing containing Group,
+preserving dynamic/native content such as the Legacy Template product body. No
+synthetic paragraph is inserted to stand in for editing the shipped content.
+Saving must succeed and clear the dirty state. The server's saved content must
+contain the exact edit at the selected block path and survive reload byte-for-byte;
+the reopened editor must retain that edit and pass recursive validity, saved-state,
+and recovery checks again. This distinguishes persisted content from live plugin
+normalization of default attributes. This is editor persistence evidence, not a frontend visual or accessibility
+pass for every layout.
+
+Artifacts include `editor-fixtures.json` and `editor-results.json`, recording
+layout identities, pattern visibility, selected edits, completion stages, and the
+first failure. The evidence gate rejects missing, duplicated, unexpected, or
+incomplete layouts. Browser errors and existing strict PHP gates still apply.
+Run `node --test tools/compatibility/editor-layouts.test.cjs` for local inventory,
+edit-selection, recursive-validation, and evidence-boundary tests. These tests,
+syntax checks, and lint are not substitutes for the pending CI browser runs.
+
+Initial commit 33195f5 failed publishing run 47306312041 on unsupported catalog
+blocks, before editing, on all four pairs. Commerce runs 47306319696 (11.0.0)
+and 47306329112 (11.3.1) also failed. Retained 11.0.0 evidence shows all 15
+templates, both parts, and the first pattern completed; the account pattern then
+had no existing editable text or containing Group. The corrected Group-wrapped
+pattern host supplies the agreed editable containing layout without changing the
+native account shortcode. These are failed initial runs, not acceptance passes.
+
+Follow-up commit aeb536f passed WooCommerce 11.0.0 run 47307646983: all 34 editor
+round trips and seven storefront journey groups completed, with no browser errors
+and only the existing approved setup notice (pass with known issue). Downloaded
+artifacts independently confirm these results under ignored
+`.cache/editor-audit-accepted-wc110`. No new diagnostic exception was introduced.
+
+Publishing run 47307640786 at the same commit completed all 34 inventory records
+on each of the four pairs: 28 round-trip passes and six explicit dependencies.
+The unavailable entries were archive-product, product-search-results,
+single-product, taxonomy-product_cat, taxonomy-product_tag, and the catalog pattern.
+The overall workflow still failed strict browser/PHP gates. Retained network
+evidence identifies plugin-off product taxonomy requests returning 404, plus
+template-part autosave requests returning 403 on WordPress 6.7. The latter also
+recorded an autosaves-controller null-parent PHP diagnostic. These observations
+do not yet establish whether a different native editor route avoids the requests
+or whether theme, core, or harness changes are appropriate. No errors are filtered.
+
+WooCommerce 11.3.1 run 47307653829 failed the live-content equality check at
+front-page: the plugin added collection default attributes after reload. Commit
+6b01bf8 compares actual server-saved content across reload and the exact selected
+block's edit instead, retaining validity and dirty-state checks. Fresh commerce
+runs 47309824714 (11.0.0) and 47309830763 (11.3.1) both passed on 2026-12-04
+at 6b01bf8. Downloaded artifacts independently confirm 34 editor round trips,
+seven storefront journey groups, zero browser errors, and only each release's
+existing approved setup notice (pass with known issue). Evidence is retained for
+14 days and downloaded under ignored `.cache/editor-audit-final-wc110` and
+`.cache/editor-audit-final-wc113`. Both required Theme Checks runs also passed.
+
+All 68 local boundary tests pass. The complete audit remains open because the
+publishing browser/PHP failures above are unresolved; no new exception, diagnostic
+suppression, or pre-seeded saved template-part override has been introduced.
+The installed WordPress 7.1.5 source confirms the current query-based editor URL
+can resolve the requested template-part entity and that savePost defaults to a
+normal save. The failing autosave GET is a separate operation. This does not prove
+WordPress 6.7's native UI behavior or establish an upstream attribution for its
+null-parent diagnostic. A native-UI control on that version is the next
+discriminating check before changing theme code or proposing an exception.
+PR #29 is not merged and the Local store is untouched.
+
+Follow-up investigation on 2026-12-04 resolved the taxonomy 404s without filtering
+errors: fixtures now include resolved pattern-expanded content, parsed against
+the actual editor registry before opening plugin-dependent canvases. The existing
+strict classifier still requires only attributed WooCommerce placeholders and no
+other invalid blocks. All 34 items remain inventoried; unavailable items are not
+edited or counted as passes. Runs 47314704622, 47315745441, 47316536887,
+47317468400, and 47318328293 each passed both WordPress 7.1.5 publishing jobs
+with 28 round trips, six explicit dependencies, and clean browser/PHP diagnostics.
+
+The first two runs' WordPress 6.7 native-navigation probes were inconclusive due
+to a welcome overlay and incorrect toolbar selectors. Corrected run 47316536887
+at c56dc0b used the actual native template-part Edit action and completed all 28
+available round trips on both PHP versions, but reproduced the autosave 403 and
+null-parent diagnostics. The deep link is therefore not the sole cause.
+
+Run 47318328293 at 8fc11c5 then independently reproduced the same failure with
+unmodified Twenty Twenty-Five 1.0 active, WooBlocks inactive, and no plugins.
+Both WordPress 6.7 / PHP 7.4 and 8.3 controls completed native footer navigation:
+GET /wp/v2/template-parts/twentytwentyfive//footer/autosaves returned 403, and
+separate append-only PHP snapshots recorded two additional core
+class-wp-rest-autosaves-controller.php line 167 null-parent diagnostics per pair.
+The earlier default-theme run 47317468400 recorded the same request and PHP
+failure but its response waiter timed out on an encoded URL; it is not counted
+as a completed control. Corrected retained JSON confirms nativeNavigationCompleted
+and autosaveStatus 403. This establishes that the defect is not specific to
+WooBlocks in this exact tested platform combination, not that every 6.7.x patch
+is affected or that autosave failures are acceptable.
+
+Confirmed evidence is downloaded under ignored `.cache/editor-default-theme-confirmed`
+and retained in Actions artifacts for 14 days. All temporary native-navigation
+and default-theme probes have been removed; normal strict audit navigation and
+diagnostic gates remain. No theme/core patch, saved-part pre-seeding, diagnostic
+exception, support-floor change, or merge was introduced. WordPress 6.7 remains
+an overall failed screen; later maintenance-release screening or an explicitly
+approved known-issue policy is needed before complete acceptance.
+
+#### WordPress 6.7 Maintenance Screening
+
+The manual publishing workflow accepts an explicit choice of the established
+matrix, WordPress 6.7.1, or WordPress 6.7.12. Candidate choices run both PHP 7.4
+and 8.3; the default remains WordPress 6.7 / 7.1.5 on both PHP versions. These
+are investigation inputs, not support declarations. Diagnostic rules, theme
+metadata, Local, and the existing support policy are unchanged.
+
+On 2026-12-04, commit 70df7a5 screened 6.7.1 in run 47320890138 and 6.7.12 in
+run 47320896036. Every pair completed 28 available editor round trips and recorded
+six WooCommerce dependencies, but all four overall screens failed. Loaded
+WordPress versions exactly matched their requests; PHP versions were 7.4.33 and
+8.3.37. Both releases reproduced two browser 403s and the core autosaves-controller
+line 167 null-parent diagnostics. The retained 6.7.12 / PHP 8.3 trace identifies
+GET /wp/v2/template-parts/wooblocks//footer/autosaves and the corresponding header
+endpoint. Only the pre-existing deliberate document 404s were classified as
+expected; no new browser or PHP exception was introduced.
+
+Artifacts independently verified these results and are downloaded to ignored
+`.cache/editor-maintenance-671` and `.cache/editor-maintenance-6712`, with 14-day
+Actions retention. Both required Theme Checks runs passed for the screened commit;
+those checks do not override these failed publishing screens. Neither tested
+maintenance release supplies a clean replacement for 6.7. Releases 6.7.2 through
+6.7.11 were not screened, and no monotonic failure boundary or later-version
+support floor is established. Complete editor acceptance remains open, PR #29 is
+unmerged, and no diagnostic waiver or support change is approved.
+
+#### WordPress 6.8 Candidate Screening
+
+The user authorized investigation of a later release on 2026-12-04. The manual
+publishing selector now also accepts exact WordPress 6.8, retaining the established
+default matrix and both PHP candidates. This is a screening input only; neither
+theme metadata nor support claims were changed.
+
+Run 47322806970 screened commit 9ec762c91677455b5f4a438ec88d59d710d45d7b on
+WordPress 6.8 with PHP 7.4.33 and 8.3.37. Both jobs passed under the unchanged
+strict gates. Each completed 28 available editor round trips, recorded six
+WooCommerce-dependent layouts as unavailable rather than passed, and completed
+all four publishing journey groups, including 1280px/390px publishing, static
+homepage switching, and editor/frontend persistence. Unexpected browser errors
+were empty. Before/after-activation and final PHP logs and setup stderr were empty;
+php-diagnostics.json reports pass, with no known-issue exception.
+
+Downloaded artifacts independently verified the exact loaded WordPress/PHP
+versions, theme commit, full layout inventory, journey completion, and raw logs.
+They are retained for 14 days in Actions and downloaded under ignored
+`.cache/editor-candidate-wp68`. This is the first clean later-release publishing
+candidate in this investigation, not a declaration of a support floor or proof
+of the precise upstream fix. Untested 6.7 patches, later 6.8 patches, intermediate
+versions, and commerce on 6.8 are not certified by this result.
+
+WordPress 6.7 remains an overall failed editor screen. The agreed original
+cross-platform acceptance is therefore still open until the user decides whether
+to adopt a different publishing baseline or another explicitly scoped policy.
+No exception, core/theme runtime workaround, Local mutation, or merge was made.
+
+### Recorded WooCommerce Screening Evidence
 
 On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
 step in Actions run 47097865984 with WooCommerce 11.3.1, WordPress 7.1.5,
@@ -287,9 +524,9 @@ npm run lint
 
 Commit both lockfiles whenever dependencies change. CI uses `composer install` and `npm ci` to install locked dependencies. `composer lint:fix`, `npm run lint:css -- --fix`, and `npm run lint:js -- --fix` apply mechanical corrections; review their diffs before committing.
 
-PHP_CodeSniffer runs the full WordPress standard over theme PHP. JavaScript and CSS use `@wordpress/scripts`; JavaScript checks include development scripts and automatically discover future theme source. An explicit message reports when no theme JavaScript exists. CSS permits WordPress/WooCommerce-owned class names without exempting theme classes. JSON validation downloads the WordPress 6.7 schema and fails on download, parsing, or validation errors.
+PHP_CodeSniffer runs the full WordPress standard over theme PHP. JavaScript and CSS use `@wordpress/scripts`; JavaScript checks include development scripts and automatically discover future theme source. An explicit message reports when no theme JavaScript exists. CSS permits WordPress/WooCommerce-owned class names without exempting theme classes. JSON validation downloads the WordPress 6.8 schema and fails on download, parsing, or validation errors.
 
-The Theme Checks workflow runs on every pull request and push, and can be run manually. It checks PHP syntax on 7.4 and 8.3, standards on PHP 8.3, and Theme Check 20260901 on WordPress 6.7 and the stable release resolved at runtime (`latest`). Theme Check runs against a source-only theme copy in a disposable installation with no WooCommerce dependency; it does not use or change the Local site. Its native exit status gates CI, with advisory output retained in job logs. Tooling and dependency directories are not part of the checked runtime theme.
+The Theme Checks workflow runs on every pull request and push, and can be run manually. It checks PHP syntax on 7.4 and 8.3, standards on PHP 8.3, and Theme Check 20260901 on WordPress 6.8 and the stable release resolved at runtime (`latest`). Theme Check runs against a source-only theme copy in a disposable installation with no WooCommerce dependency; it does not use or change the Local site. Its native exit status gates CI, with advisory output retained in job logs. Tooling and dependency directories are not part of the checked runtime theme.
 
 The CI theme copy includes readme.txt (license and copyright information) and screenshot.png (a genuine 1200 x 900 homepage capture). Keep these distribution files in the copy when changing the workflow; Theme Check requires them as well as the Author header in style.css. Update the screenshot when the theme's appearance changes.
 

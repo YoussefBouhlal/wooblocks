@@ -3,6 +3,7 @@ const { execFileSync } = require( 'node:child_process' );
 const { readFileSync, writeFileSync } = require( 'node:fs' );
 const { join } = require( 'node:path' );
 const { chromium, expect } = require( '@playwright/test' );
+const { auditEditorLayouts } = require( './editor-screen.cjs' );
 
 async function main() {
 	assert.equal( process.env.GITHUB_ACTIONS, 'true' );
@@ -249,6 +250,7 @@ async function main() {
 			.fill( process.env.SCREEN_ADMIN_PASSWORD );
 		await page.locator( '#wp-submit' ).click();
 		await page.waitForURL( '**/wp-admin/**' );
+		await auditEditorLayouts( page, output );
 		await page.goto(
 			'/wp-admin/site-editor.php?postId=wooblocks%2F%2Fpage&postType=wp_template&canvas=edit'
 		);
