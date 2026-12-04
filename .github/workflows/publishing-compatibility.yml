@@ -99,6 +99,19 @@ jobs:
           node tools/compatibility/publishing-diagnostics.cjs
           node --test tools/compatibility/editor-layouts.test.cjs
           node tools/compatibility/editor-evidence.cjs
+      - name: Diagnose native template-part autosaves with default theme
+        if: always() && matrix.wordpress == '6.7'
+        env:
+          NODE_PATH: ${{ github.workspace }}/.cache/publishing-tools/node_modules
+        run: |
+          set -euo pipefail
+          cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-before-default-control.log"
+          wp theme install twentytwentyfive --version=1.0 --activate --path="$SCREEN_SITE"
+          wp theme get twentytwentyfive --field=version --path="$SCREEN_SITE" | grep -x '1.0'
+          wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/default-control-server.log" 2>&1 &
+          server_pid=$!
+          trap 'cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-after-default-control.log"; kill "$server_pid" || true' EXIT
+          node tools/compatibility/native-part-control.cjs
       - name: Preserve publishing evidence
         if: always()
         uses: actions/upload-artifact@v4
