@@ -4,6 +4,13 @@ const { readFileSync, writeFileSync } = require( 'node:fs' );
 const { join } = require( 'node:path' );
 const { layoutInventory } = require( './editor-layouts.cjs' );
 
+function freshRouteEntries( routes ) {
+	return [ 'home', 'search', '404', 'post', 'page' ].map( ( route ) => [
+		route,
+		routes[ route ],
+	] );
+}
+
 function assessInventory( state, inventory, versions, baseURL ) {
 	assert.equal( state.wordpress, versions.wordpress );
 	assert.ok( state.php.startsWith( `${ versions.php }.` ) );
@@ -135,7 +142,7 @@ async function main() {
 			.toBe( 200 );
 		for ( const width of [ 1280, 390 ] ) {
 			await page.setViewportSize( { width, height: 900 } );
-			for ( const [ route, url ] of Object.entries(
+			for ( const [ route, url ] of freshRouteEntries(
 				result.before.routes
 			) ) {
 				const response = await page.goto( url );
@@ -214,7 +221,7 @@ async function main() {
 	}
 }
 
-module.exports = { assessInventory, assessFreshEvidence };
+module.exports = { freshRouteEntries, assessInventory, assessFreshEvidence };
 if ( require.main === module ) {
 	if ( process.argv.includes( '--verify' ) ) {
 		assessFreshEvidence(

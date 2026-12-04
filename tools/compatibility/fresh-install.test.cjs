@@ -3,7 +3,10 @@ const { spawnSync } = require( 'node:child_process' );
 const { readFileSync } = require( 'node:fs' );
 const { join } = require( 'node:path' );
 const { test } = require( 'node:test' );
-const { assessFreshEvidence } = require( './fresh-install.cjs' );
+const {
+	freshRouteEntries,
+	assessFreshEvidence,
+} = require( './fresh-install.cjs' );
 
 const inventory = [
 	{ type: 'wp_template', slug: 'index' },
@@ -47,6 +50,17 @@ function fixture() {
 		),
 	};
 }
+test( 'browser traversal keeps journey order despite the numeric 404 object key', () => {
+	const result = fixture();
+	result.passed = [ 1280, 390 ].flatMap( ( width ) =>
+		freshRouteEntries( result.before.routes ).map( ( [ route ] ) => ( {
+			width,
+			route,
+		} ) )
+	);
+	assessFreshEvidence( result, inventory, versions, baseURL );
+} );
+
 test( 'accepts complete untouched publishing and commerce evidence', () => {
 	assessFreshEvidence( fixture(), inventory, versions, baseURL );
 	for ( const woocommerce of [ '11.0.0', '11.3.1' ] ) {
