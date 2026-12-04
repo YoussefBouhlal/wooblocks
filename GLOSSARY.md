@@ -56,6 +56,10 @@ _Avoid_: Saved template, synced pattern
 Editing, saving, and reopening the blocks instantiated from a shipped pattern in a suitable editable layout, distinct from editing the pattern's source or creating a synced pattern.
 _Avoid_: Pattern source edit, synced-pattern audit
 
+**WooCommerce-dependent layout**:
+A shipped layout containing blocks that require WooCommerce to be available for editing, distinct from a publishing layout or an available publishing fallback.
+_Avoid_: Broken publishing layout, plugin-free commerce layout
+
 **Editorial section**:
 A curated presentation of imagery and copy, such as a seasonal story or collection promotion. Its promotional claims do not establish actual prices or discounts.
 _Avoid_: Discount rule, product record

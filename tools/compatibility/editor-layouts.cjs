@@ -75,4 +75,41 @@ function existingBlockEdit( blocks, marker ) {
 	};
 }
 
-module.exports = { layoutInventory, invalidBlocks, existingBlockEdit };
+function unavailableCommerceBlocks( state, woocommerce ) {
+	if ( woocommerce !== false ) {
+		return [];
+	}
+	const dependencies = [];
+	for ( const blocks of [ state.blocks, state.serialized ] ) {
+		const flattened = blocks.flatMap( function flatten( block ) {
+			return [ block, ...( block.innerBlocks || [] ).flatMap( flatten ) ];
+		} );
+		const missing = flattened.filter(
+			( block ) => block.name === 'core/missing'
+		);
+		if (
+			! missing.length ||
+			invalidBlocks( blocks, state.registered ).length !==
+				missing.length ||
+			missing.some(
+				( block ) =>
+					! /^woocommerce\/[a-z0-9-]+$/.test(
+						block.attributes?.originalName || ''
+					)
+			)
+		) {
+			return [];
+		}
+		dependencies.push(
+			...missing.map( ( block ) => block.attributes.originalName )
+		);
+	}
+	return [ ...new Set( dependencies ) ];
+}
+
+module.exports = {
+	layoutInventory,
+	invalidBlocks,
+	existingBlockEdit,
+	unavailableCommerceBlocks,
+};

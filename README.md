@@ -209,14 +209,24 @@ established a browser pass. Acceptance requires fresh runs on all four publishin
 pairs and WooCommerce 11.0.0 and 11.3.1 on WordPress 7.1.5 / PHP 8.3. Local remains
 untouched; no support claim or diagnostic exception is changed.
 
+The user refined plugin-off acceptance on 2026-12-04 after the first run exposed
+unsupported catalog blocks: every layout remains inventoried, but verified
+WooCommerce-dependent layouts are explicitly unavailable when the plugin is off,
+not round-trip passes. Every available publishing layout must pass on each
+publishing pair; all 34 layouts must pass on each commerce pair. No plugin-free
+commerce replacements or persistent publishing overrides are introduced.
+
 The disposable fixture exporter enumerates the actual shipped files, requires
 templates and parts to resolve from the theme, and reads each pattern through
 WordPress's registered pattern registry, including `Inserter: no` patterns.
-Patterns are instantiated into isolated custom template hosts, not converted to
+Patterns are instantiated into isolated Group-wrapped custom template hosts, not converted to
 synced patterns. The host permits layout and template-context blocks without
 altering the distributed PHP pattern. Environment-specific content and existing
-publishing fallbacks are tested as WordPress exposes them; unavailable blocks are
-not stripped or accepted silently.
+publishing fallbacks are tested as WordPress exposes them. Unavailable
+classification requires WooCommerce to be absent and both editor/serialized trees
+to contain only unsupported placeholders whose original names identify WooCommerce
+blocks, with no unrelated invalid blocks. They are not edited, stripped, or counted
+as passes. Unknown dependencies and commerce-run placeholders still fail.
 
 Each layout must open with registered, recursively valid blocks and no recovery
 warnings. The audit edits existing heading, paragraph, or button content. Where
@@ -235,6 +245,16 @@ incomplete layouts. Browser errors and existing strict PHP gates still apply.
 Run `node --test tools/compatibility/editor-layouts.test.cjs` for local inventory,
 edit-selection, recursive-validation, and evidence-boundary tests. These tests,
 syntax checks, and lint are not substitutes for the pending CI browser runs.
+
+Initial commit 33195f5 failed publishing run 47306312041 on unsupported catalog
+blocks, before editing, on all four pairs. Commerce runs 47306319696 (11.0.0)
+and 47306329112 (11.3.1) also failed. Retained 11.0.0 evidence shows all 15
+templates, both parts, and the first pattern completed; the account pattern then
+had no existing editable text or containing Group. The corrected Group-wrapped
+pattern host supplies the agreed editable containing layout without changing the
+native account shortcode. These are failed initial runs, not acceptance passes.
+
+### Recorded WooCommerce Screening Evidence
 
 On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
 step in Actions run 47097865984 with WooCommerce 11.3.1, WordPress 7.1.5,

@@ -6,12 +6,16 @@ const {
 	layoutInventory,
 	invalidBlocks,
 	existingBlockEdit,
+	unavailableCommerceBlocks,
 } = require( './editor-layouts.cjs' );
 
 async function auditEditorLayouts( page, output ) {
 	assert.equal( process.env.GITHUB_ACTIONS, 'true' );
 	assert.equal( new URL( page.url() ).origin, 'http://127.0.0.1:8088' );
-	const results = { success: false, layouts: [] };
+	const woocommerce = JSON.parse(
+		readFileSync( join( output, 'fixtures.json' ), 'utf8' )
+	).woocommerce;
+	const results = { success: false, woocommerce, layouts: [] };
 	try {
 		const layouts = JSON.parse(
 			readFileSync( join( output, 'editor-fixtures.json' ), 'utf8' )
@@ -46,6 +50,18 @@ async function auditEditorLayouts( page, output ) {
 				.toEqual( { id: layout.id, loaded: true } );
 			record.stage = 'validate-before';
 			const before = await snapshot( page );
+			const unavailable = unavailableCommerceBlocks(
+				before,
+				woocommerce
+			);
+			if ( unavailable.length ) {
+				record.stage = 'dependency-unavailable';
+				record.dependencies = unavailable;
+				process.stdout.write(
+					`Editor layout requires inactive WooCommerce: ${ layout.type }/${ layout.slug }\n`
+				);
+				continue;
+			}
 			assertValid( before, layout.id );
 			await noRecoveryPrompts( page );
 			record.edit = existingBlockEdit(
@@ -114,6 +130,13 @@ async function auditEditorLayouts( page, output ) {
 			);
 		}
 		assert.equal( results.layouts.length, inventory.length );
+		results.summary = {
+			passed: results.layouts.filter( ( layout ) => layout.success )
+				.length,
+			requiresWooCommerce: results.layouts.filter(
+				( layout ) => layout.stage === 'dependency-unavailable'
+			).length,
+		};
 		results.success = true;
 	} catch ( error ) {
 		results.error = error.message;

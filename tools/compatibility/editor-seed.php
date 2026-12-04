@@ -41,6 +41,7 @@ foreach ( glob( get_stylesheet_directory() . '/patterns/*.php' ) as $wooblocks_f
 	}
 	$wooblocks_slug    = basename( $wooblocks_file, '.php' );
 	$wooblocks_content = serialize_blocks( resolve_pattern_blocks( parse_blocks( $wooblocks_pattern['content'] ) ) );
+	$wooblocks_content = get_comment_delimited_block_content( 'core/group', array(), '<div class="wp-block-group">' . $wooblocks_content . '</div>' );
 	$wooblocks_post    = wp_insert_post(
 		array(
 			'post_type'    => 'wp_template',

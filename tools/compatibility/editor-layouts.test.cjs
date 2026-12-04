@@ -5,6 +5,7 @@ const {
 	layoutInventory,
 	invalidBlocks,
 	existingBlockEdit,
+	unavailableCommerceBlocks,
 } = require( './editor-layouts.cjs' );
 const { assessEditorEvidence } = require( './editor-evidence.cjs' );
 
@@ -140,5 +141,78 @@ test( 'evidence requires an exact inventory and completed meaningful edits', () 
 		{ success: true, layouts: [ { ...layout, edit: undefined } ] },
 	] ) {
 		assert.throws( () => assessEditorEvidence( result, inventory ) );
+	}
+} );
+
+test( 'unavailable classification requires plugin absence and attributed placeholders in both trees', () => {
+	const blocks = [
+		{
+			name: 'core/missing',
+			attributes: { originalName: 'woocommerce/product-collection' },
+		},
+	];
+	const state = {
+		blocks,
+		serialized: blocks,
+		registered: [ 'core/missing', 'core/group' ],
+	};
+	assert.deepEqual( unavailableCommerceBlocks( state, false ), [
+		'woocommerce/product-collection',
+	] );
+	for ( const version of [ '11.0.0', '11.3.1', undefined, null, true ] ) {
+		assert.deepEqual( unavailableCommerceBlocks( state, version ), [] );
+	}
+	for ( const changed of [
+		{ ...state, serialized: [] },
+		{
+			...state,
+			blocks: [ ...blocks, { name: 'core/group', isValid: false } ],
+		},
+		{ ...state, serialized: [ ...blocks, { name: 'unknown/block' } ] },
+		{
+			...state,
+			blocks: [
+				{
+					name: 'core/missing',
+					attributes: { originalName: 'another-plugin/block' },
+				},
+			],
+		},
+		{ ...state, blocks: [ { name: 'core/missing', attributes: {} } ] },
+	] ) {
+		assert.deepEqual( unavailableCommerceBlocks( changed, false ), [] );
+	}
+} );
+
+test( 'dependency evidence never counts as a commerce round-trip pass', () => {
+	const inventory = [ { type: 'pattern', slug: 'catalog' } ];
+	const layout = {
+		...inventory[ 0 ],
+		stage: 'dependency-unavailable',
+		success: false,
+		dependencies: [ 'woocommerce/product-collection' ],
+	};
+	const result = { success: true, woocommerce: false, layouts: [ layout ] };
+	assert.doesNotThrow( () =>
+		assessEditorEvidence( result, inventory, false )
+	);
+	for ( const version of [ '11.0.0', '11.3.1', undefined ] ) {
+		assert.throws( () =>
+			assessEditorEvidence( result, inventory, version )
+		);
+	}
+	for ( const changed of [
+		{ ...layout, success: true },
+		{ ...layout, edit: { attribute: 'style' } },
+		{ ...layout, dependencies: [] },
+		{ ...layout, dependencies: [ 'unknown/block' ] },
+	] ) {
+		assert.throws( () =>
+			assessEditorEvidence(
+				{ ...result, layouts: [ changed ] },
+				inventory,
+				false
+			)
+		);
 	}
 } );
