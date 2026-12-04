@@ -106,6 +106,41 @@ The source's newsletter, wishlist, quick view, recently viewed products, and ani
 
 ## Validation And Launch Checks
 
+### Fresh-Installation Checkpoint
+
+Both manual compatibility workflows now require a checkpoint immediately after
+activation and before content fixtures, store configuration, or editor writes.
+It uses the disposable installation's WordPress starter post/page, default recent
+posts setting, no custom logo, and empty catalog; no Local database is imported
+or changed. A read-only inventory requires every shipped template and template
+part to resolve from the theme and rejects saved layout overrides or products.
+The inventory records actual WordPress, PHP, and WooCommerce versions and must
+remain identical after the browser visits.
+
+At 1280px and 390px, the checkpoint visits the homepage, starter post and page,
+empty general search, and a deliberate 404. It requires a visible main region,
+site title, empty-search feedback, and a 404 search control. Without WooCommerce,
+the homepage must show the starter post and no commerce blocks may remain. With
+WooCommerce, the homepage must show its empty-product message. Plugin-owned
+coming-soon settings are not changed; unconfigured store endpoints are outside
+this checkpoint and do not receive a fresh-install acceptance claim.
+
+Failed or incomplete evidence blocks fixture setup. Both workflows retain
+fresh-install-results.json, ten screenshots, and fresh-install-trace.zip with
+their existing artifacts, then require complete checkpoint evidence alongside
+the configured-install and editor checks. Existing diagnostic gates and approved
+commerce setup-notice exceptions remain unchanged.
+
+The agreed acceptance matrix is WordPress 6.8/7.1.5 with PHP 7.4/8.3 without
+plugins, plus WooCommerce 11.0.0/11.3.1 on WordPress 7.1.5/PHP 8.3. This checkpoint
+is not release-ZIP installation testing, activation/deactivation testing, or full
+storefront acceptance. Its implementation and local tests do not establish a live
+pass: fresh runs for the exact published revision remain required. Publication
+and dispatch need separate approval; the Local store remains untouched.
+
+Run focused boundary and workflow-order tests with
+`node --test tools/compatibility/fresh-install.test.cjs`.
+
 ### Publishing Compatibility Screening
 
 The manual-only **Publishing Compatibility Screening** workflow is separate from
