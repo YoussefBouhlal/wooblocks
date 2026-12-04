@@ -10,7 +10,7 @@ jobs:
   screen:
     name: Publishing (WordPress ${{ matrix.wordpress }} / PHP ${{ matrix.php }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -71,6 +71,7 @@ jobs:
           wp theme activate wooblocks --path="$SCREEN_SITE"
           cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-after-activation.log"
           wp eval-file tools/compatibility/publishing-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
+          wp eval-file tools/compatibility/editor-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/editor-fixtures.json"
       - name: Install pinned browser tooling
         run: |
           set -euo pipefail
@@ -96,6 +97,8 @@ jobs:
           fi
           node --test tools/compatibility/publishing-diagnostics.test.cjs
           node tools/compatibility/publishing-diagnostics.cjs
+          node --test tools/compatibility/editor-layouts.test.cjs
+          node tools/compatibility/editor-evidence.cjs
       - name: Preserve publishing evidence
         if: always()
         uses: actions/upload-artifact@v4

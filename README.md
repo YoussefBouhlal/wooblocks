@@ -119,8 +119,8 @@ Break content pagination, and keyboard navigation. They then switch the disposab
 site to a static homepage with a separate posts index and verify both widths.
 A desktop Site Editor check inserts a paragraph into the page template's main
 region, saves, reloads, checks block validity recursively, and verifies the marker
-on the frontend. It is not the separate every-template/pattern persistence audit
-or a repeat accessibility audit.
+on the frontend. The complete editor round-trip audit described below also runs
+on each pair. Neither check is a repeat accessibility audit.
 
 Unexpected browser errors, PHP diagnostics, setup stderr, version mismatches,
 missing evidence, or failed journeys fail the screen. No WooCommerce diagnostic
@@ -170,7 +170,8 @@ uses WooCommerce-generated block Cart/Checkout pages, and creates a disposable
 customer. Chromium screens homepage/catalog rendering, sorting selection,
 variation resolution, add-to-cart, mini-cart dismissal, persisted cart quantity,
 checkout rendering, customer sign-in, and front-page editor insertion/save/reload
-with top-level block validity checks. Browser errors and unexpected PHP log entries
+with recursive block validity checks. The complete editor audit below also runs.
+Browser errors and unexpected PHP log entries
 fail the run. The single known setup-notice exception is described below.
 A cash-on-delivery gateway is configured, but no order is submitted and no
 real payment credentials are used.
@@ -193,13 +194,47 @@ all three platform versions, run reference, outcomes, and exclusions for each
 candidate. This workflow records a commit, not a release-ZIP acceptance result.
 
 A passing screen is not a support promise or full acceptance. It does not cover
-every template/pattern editor round trip, nested pattern validity, all block
-attribute schemas, sorting correctness/pagination, product gallery interactions,
+all block attribute schemas, sorting correctness/pagination, product gallery interactions,
 responsive/keyboard/screen-reader acceptance, shipping/taxes/coupons, payment
 errors, completed orders, or the full WordPress/PHP matrix. Those retain their
 separate production-checklist tasks. The selected minimum is WooCommerce 11.0.0,
 as documented in the support policy above; broader acceptance at that floor and
 verification of advertised platform combinations remain release requirements.
+
+### Complete Editor Round Trips
+
+Both manual compatibility workflows now require an editor audit of all 15 shipped
+templates, both template parts, and all 17 patterns. This harness has not yet
+established a browser pass. Acceptance requires fresh runs on all four publishing
+pairs and WooCommerce 11.0.0 and 11.3.1 on WordPress 7.1.5 / PHP 8.3. Local remains
+untouched; no support claim or diagnostic exception is changed.
+
+The disposable fixture exporter enumerates the actual shipped files, requires
+templates and parts to resolve from the theme, and reads each pattern through
+WordPress's registered pattern registry, including `Inserter: no` patterns.
+Patterns are instantiated into isolated custom template hosts, not converted to
+synced patterns. The host permits layout and template-context blocks without
+altering the distributed PHP pattern. Environment-specific content and existing
+publishing fallbacks are tested as WordPress exposes them; unavailable blocks are
+not stripped or accepted silently.
+
+Each layout must open with registered, recursively valid blocks and no recovery
+warnings. The audit edits existing heading, paragraph, or button content. Where
+there is no editable text, it changes padding on an existing containing Group,
+preserving dynamic/native content such as the Legacy Template product body. No
+synthetic paragraph is inserted to stand in for editing the shipped content.
+Saving must succeed and clear the dirty state; a fresh reload must reproduce the
+edited serialized content exactly and pass recursive validity and recovery checks
+again. This is editor persistence evidence, not a frontend visual or accessibility
+pass for every layout.
+
+Artifacts include `editor-fixtures.json` and `editor-results.json`, recording
+layout identities, pattern visibility, selected edits, completion stages, and the
+first failure. The evidence gate rejects missing, duplicated, unexpected, or
+incomplete layouts. Browser errors and existing strict PHP gates still apply.
+Run `node --test tools/compatibility/editor-layouts.test.cjs` for local inventory,
+edit-selection, recursive-validation, and evidence-boundary tests. These tests,
+syntax checks, and lint are not substitutes for the pending CI browser runs.
 
 On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
 step in Actions run 47097865984 with WooCommerce 11.3.1, WordPress 7.1.5,

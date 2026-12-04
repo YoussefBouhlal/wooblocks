@@ -48,6 +48,14 @@ _Avoid_: Saved template, merchant layout
 A merchant-saved page layout that overrides its shipped template.
 _Avoid_: Shipped template, theme default
 
+**Shipped pattern**:
+A reusable arrangement of blocks supplied by WooBlocks, including arrangements used internally by templates rather than offered in the inserter.
+_Avoid_: Saved template, synced pattern
+
+**Pattern round trip**:
+Editing, saving, and reopening the blocks instantiated from a shipped pattern in a suitable editable layout, distinct from editing the pattern's source or creating a synced pattern.
+_Avoid_: Pattern source edit, synced-pattern audit
+
 **Editorial section**:
 A curated presentation of imagery and copy, such as a seasonal story or collection promotion. Its promotional claims do not establish actual prices or discounts.
 _Avoid_: Discount rule, product record
