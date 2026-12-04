@@ -22,6 +22,11 @@ are suppressed, with shopping-unavailable messages for store interfaces.
 Saved layouts retain precedence; custom shopping copy and links are not rewritten.
 See README.md for setup, development checks, and the functional launch checklist.
 
+WordPress 6.7 and PHP 7.4 are the advertised publishing minimums. Functional
+cross-version verification remains pending; syntax and Theme Check results alone
+do not prove it. A separate disposable publishing matrix is prepared, not yet run.
+The Tested up to header does not certify every PHP/WordPress combination.
+
 == Copyright ==
 
 WooBlocks, Copyright 2026 Youssef Bouhlal.

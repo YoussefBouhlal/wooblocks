@@ -32,6 +32,10 @@ _Avoid_: Oldest possible version, currently installed version
 A limited assessment of WooBlocks storefront behavior on a specific WooCommerce, WordPress, and PHP combination, not complete storefront acceptance or a support promise.
 _Avoid_: Full certification, guaranteed compatibility
 
+**Publishing compatibility screening**:
+A limited assessment of WooBlocks' non-commerce publishing experience on a specific WordPress and PHP combination, distinct from commerce support and complete release acceptance.
+_Avoid_: Commerce certification, full compatibility audit
+
 **Bundled resource**:
 Material distributed with WooBlocks, including its code, layouts, fonts, and screenshot. Merchant uploads, separately installed WordPress or WooCommerce assets, and development-only dependencies are not bundled resources.
 _Avoid_: Merchant media, installed dependency, development tooling

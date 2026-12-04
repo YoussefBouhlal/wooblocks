@@ -10,6 +10,11 @@ A standalone WordPress block theme for an editorial fashion storefront, with mer
 
 The theme works as a publishing site without WooCommerce. Commerce is unavailable until that dependency is installed. SureCart is not a replacement for this theme's WooCommerce integration.
 
+WordPress 6.7 / PHP 7.4 are the advertised publishing minimums, not completed
+functional cross-version findings. The publishing compatibility matrix below
+has been prepared but has not yet been run. Existing syntax and Theme Check
+coverage does not establish runtime support for all advertised combinations.
+
 ### WooCommerce Support Policy
 
 The minimum supported WooCommerce version is **11.0.0**, selected on 2026-12-03.
@@ -94,6 +99,43 @@ The header uses core Navigation with mobile overlay and an accessible submenu, c
 The source's newsletter, wishlist, quick view, recently viewed products, and animated lookbook are omitted. Fake subscriptions, fabricated reviews, unconfigured free-shipping claims, and automatic percentage-discount claims are not included. Editorial promotions do not create discount rules.
 
 ## Validation And Launch Checks
+
+### Publishing Compatibility Screening
+
+The manual-only **Publishing Compatibility Screening** workflow is separate from
+the required checks and the WooCommerce screen. It prepares four disposable
+combinations: WordPress 6.7 and 7.1.5, each on PHP 7.4 and 8.3. Releases are
+explicitly selected rather than resolved through `latest`; actual PHP patch
+versions and the theme commit are recorded. WordPress installation must satisfy
+core's platform requirements; no requirement is bypassed. No plugins are active.
+The workflow never connects to the Local store.
+
+At 1280px and 390px, the browser journeys cover recent posts, listing pagination,
+ordinary posts/pages, category archives, populated and empty search, 404 search
+recovery, comment pagination, wrong/correct password submissions, native Page
+Break content pagination, and keyboard navigation. They then switch the disposable
+site to a static homepage with a separate posts index and verify both widths.
+A desktop Site Editor check inserts a paragraph into the page template's main
+region, saves, reloads, checks block validity recursively, and verifies the marker
+on the frontend. It is not the separate every-template/pattern persistence audit
+or a repeat accessibility audit.
+
+Unexpected browser errors, PHP diagnostics, setup stderr, version mismatches,
+missing evidence, or failed journeys fail the screen. No WooCommerce diagnostic
+exception applies. The browser records only the deliberate 404 document's exact
+Chromium missing-resource console message as expected; unrelated 404s still fail.
+Each combination retains versions, fixture URLs, setup stderr, cumulative PHP
+phase snapshots, server logs, browser results, screenshots, and a trace for 14
+days. Treat traces as disposable authenticated test evidence, not public assets.
+
+Run the boundary tests locally with
+`node --test tools/compatibility/publishing-diagnostics.test.cjs`.
+The workflow must be published before it can be dispatched. Publication and runs
+require separate approval; local syntax, lint, and boundary tests are not evidence
+that these platform combinations passed. The advertised minimums remain unchanged
+pending actual results. Attribute failures before fixing theme code or proposing
+a changed minimum; do not suppress diagnostics to obtain a pass. Even successful
+sampled runs would not certify every intervening platform combination.
 
 ### WooCommerce Compatibility Screening
 
