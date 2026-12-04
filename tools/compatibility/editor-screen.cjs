@@ -74,62 +74,9 @@ async function auditEditorLayouts( page, output ) {
 					continue;
 				}
 			}
-			if (
-				process.env.WP_VERSION === '6.7' &&
-				layout.type === 'wp_template_part'
-			) {
-				await page.goto(
-					'/wp-admin/site-editor.php?postId=wooblocks%2F%2Fpage&postType=wp_template&canvas=edit'
-				);
-				await expect
-					.poll(
-						() =>
-							page.evaluate(
-								( slug ) =>
-									globalThis.wp?.data
-										?.select( 'core/block-editor' )
-										?.getBlocks()
-										.some(
-											( block ) =>
-												block.name ===
-													'core/template-part' &&
-												block.attributes.slug === slug
-										),
-								layout.slug
-							),
-						{ timeout: 60000 }
-					)
-					.toBe( true );
-				const welcome = page.getByRole( 'button', {
-					name: 'Get started',
-					exact: true,
-				} );
-				if ( await welcome.isVisible() ) {
-					await welcome.click();
-				}
-				await page.evaluate( ( slug ) => {
-					const { wp } = globalThis;
-					const part = wp.data
-						.select( 'core/block-editor' )
-						.getBlocks()
-						.find(
-							( block ) =>
-								block.name === 'core/template-part' &&
-								block.attributes.slug === slug
-						);
-					wp.data
-						.dispatch( 'core/block-editor' )
-						.selectBlock( part.clientId );
-				}, layout.slug );
-				await page
-					.getByRole( 'button', { name: /^(Edit|Edit original)$/ } )
-					.click();
-				record.navigation = 'native-template-part-toolbar';
-			} else {
-				await page.goto(
-					`/wp-admin/site-editor.php?postId=${ encodeURIComponent( layout.id ) }&postType=${ layout.host }&canvas=edit`
-				);
-			}
+			await page.goto(
+				`/wp-admin/site-editor.php?postId=${ encodeURIComponent( layout.id ) }&postType=${ layout.host }&canvas=edit`
+			);
 			await expect
 				.poll(
 					() =>

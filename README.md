@@ -295,6 +295,42 @@ null-parent diagnostic. A native-UI control on that version is the next
 discriminating check before changing theme code or proposing an exception.
 PR #29 is not merged and the Local store is untouched.
 
+Follow-up investigation on 2026-12-04 resolved the taxonomy 404s without filtering
+errors: fixtures now include resolved pattern-expanded content, parsed against
+the actual editor registry before opening plugin-dependent canvases. The existing
+strict classifier still requires only attributed WooCommerce placeholders and no
+other invalid blocks. All 34 items remain inventoried; unavailable items are not
+edited or counted as passes. Runs 47314704622, 47315745441, 47316536887,
+47317468400, and 47318328293 each passed both WordPress 7.1.5 publishing jobs
+with 28 round trips, six explicit dependencies, and clean browser/PHP diagnostics.
+
+The first two runs' WordPress 6.7 native-navigation probes were inconclusive due
+to a welcome overlay and incorrect toolbar selectors. Corrected run 47316536887
+at c56dc0b used the actual native template-part Edit action and completed all 28
+available round trips on both PHP versions, but reproduced the autosave 403 and
+null-parent diagnostics. The deep link is therefore not the sole cause.
+
+Run 47318328293 at 8fc11c5 then independently reproduced the same failure with
+unmodified Twenty Twenty-Five 1.0 active, WooBlocks inactive, and no plugins.
+Both WordPress 6.7 / PHP 7.4 and 8.3 controls completed native footer navigation:
+GET /wp/v2/template-parts/twentytwentyfive//footer/autosaves returned 403, and
+separate append-only PHP snapshots recorded two additional core
+class-wp-rest-autosaves-controller.php line 167 null-parent diagnostics per pair.
+The earlier default-theme run 47317468400 recorded the same request and PHP
+failure but its response waiter timed out on an encoded URL; it is not counted
+as a completed control. Corrected retained JSON confirms nativeNavigationCompleted
+and autosaveStatus 403. This establishes that the defect is not specific to
+WooBlocks in this exact tested platform combination, not that every 6.7.x patch
+is affected or that autosave failures are acceptable.
+
+Confirmed evidence is downloaded under ignored `.cache/editor-default-theme-confirmed`
+and retained in Actions artifacts for 14 days. All temporary native-navigation
+and default-theme probes have been removed; normal strict audit navigation and
+diagnostic gates remain. No theme/core patch, saved-part pre-seeding, diagnostic
+exception, support-floor change, or merge was introduced. WordPress 6.7 remains
+an overall failed screen; later maintenance-release screening or an explicitly
+approved known-issue policy is needed before complete acceptance.
+
 ### Recorded WooCommerce Screening Evidence
 
 On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
