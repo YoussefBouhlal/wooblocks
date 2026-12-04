@@ -100,6 +100,13 @@ async function auditEditorLayouts( page, output ) {
 						{ timeout: 60000 }
 					)
 					.toBe( true );
+				const welcome = page.getByRole( 'button', {
+					name: 'Get started',
+					exact: true,
+				} );
+				if ( await welcome.isVisible() ) {
+					await welcome.click();
+				}
 				await page.evaluate( ( slug ) => {
 					const { wp } = globalThis;
 					const part = wp.data
@@ -115,7 +122,7 @@ async function auditEditorLayouts( page, output ) {
 						.selectBlock( part.clientId );
 				}, layout.slug );
 				await page
-					.locator( '.block-editor-block-toolbar' )
+					.frameLocator( 'iframe[name="editor-canvas"]' )
 					.getByRole( 'button', { name: /^(Edit|Edit original)$/ } )
 					.click();
 				record.navigation = 'native-template-part-toolbar';
