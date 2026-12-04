@@ -204,8 +204,8 @@ verification of advertised platform combinations remain release requirements.
 ### Complete Editor Round Trips
 
 Both manual compatibility workflows now require an editor audit of all 15 shipped
-templates, both template parts, and all 17 patterns. This harness has not yet
-established a browser pass. Acceptance requires fresh runs on all four publishing
+templates, both template parts, and all 17 patterns. Complete cross-platform
+acceptance remains unestablished. Acceptance requires passing runs on all four publishing
 pairs and WooCommerce 11.0.0 and 11.3.1 on WordPress 7.1.5 / PHP 8.3. Local remains
 untouched; no support claim or diagnostic exception is changed.
 
@@ -233,9 +233,11 @@ warnings. The audit edits existing heading, paragraph, or button content. Where
 there is no editable text, it changes padding on an existing containing Group,
 preserving dynamic/native content such as the Legacy Template product body. No
 synthetic paragraph is inserted to stand in for editing the shipped content.
-Saving must succeed and clear the dirty state; a fresh reload must reproduce the
-edited serialized content exactly and pass recursive validity and recovery checks
-again. This is editor persistence evidence, not a frontend visual or accessibility
+Saving must succeed and clear the dirty state. The server's saved content must
+contain the exact edit at the selected block path and survive reload byte-for-byte;
+the reopened editor must retain that edit and pass recursive validity, saved-state,
+and recovery checks again. This distinguishes persisted content from live plugin
+normalization of default attributes. This is editor persistence evidence, not a frontend visual or accessibility
 pass for every layout.
 
 Artifacts include `editor-fixtures.json` and `editor-results.json`, recording
@@ -253,6 +255,45 @@ templates, both parts, and the first pattern completed; the account pattern then
 had no existing editable text or containing Group. The corrected Group-wrapped
 pattern host supplies the agreed editable containing layout without changing the
 native account shortcode. These are failed initial runs, not acceptance passes.
+
+Follow-up commit aeb536f passed WooCommerce 11.0.0 run 47307646983: all 34 editor
+round trips and seven storefront journey groups completed, with no browser errors
+and only the existing approved setup notice (pass with known issue). Downloaded
+artifacts independently confirm these results under ignored
+`.cache/editor-audit-accepted-wc110`. No new diagnostic exception was introduced.
+
+Publishing run 47307640786 at the same commit completed all 34 inventory records
+on each of the four pairs: 28 round-trip passes and six explicit dependencies.
+The unavailable entries were archive-product, product-search-results,
+single-product, taxonomy-product_cat, taxonomy-product_tag, and the catalog pattern.
+The overall workflow still failed strict browser/PHP gates. Retained network
+evidence identifies plugin-off product taxonomy requests returning 404, plus
+template-part autosave requests returning 403 on WordPress 6.7. The latter also
+recorded an autosaves-controller null-parent PHP diagnostic. These observations
+do not yet establish whether a different native editor route avoids the requests
+or whether theme, core, or harness changes are appropriate. No errors are filtered.
+
+WooCommerce 11.3.1 run 47307653829 failed the live-content equality check at
+front-page: the plugin added collection default attributes after reload. Commit
+6b01bf8 compares actual server-saved content across reload and the exact selected
+block's edit instead, retaining validity and dirty-state checks. Fresh commerce
+runs 47309824714 (11.0.0) and 47309830763 (11.3.1) both passed on 2026-12-04
+at 6b01bf8. Downloaded artifacts independently confirm 34 editor round trips,
+seven storefront journey groups, zero browser errors, and only each release's
+existing approved setup notice (pass with known issue). Evidence is retained for
+14 days and downloaded under ignored `.cache/editor-audit-final-wc110` and
+`.cache/editor-audit-final-wc113`. Both required Theme Checks runs also passed.
+
+All 68 local boundary tests pass. The complete audit remains open because the
+publishing browser/PHP failures above are unresolved; no new exception, diagnostic
+suppression, or pre-seeded saved template-part override has been introduced.
+The installed WordPress 7.1.5 source confirms the current query-based editor URL
+can resolve the requested template-part entity and that savePost defaults to a
+normal save. The failing autosave GET is a separate operation. This does not prove
+WordPress 6.7's native UI behavior or establish an upstream attribution for its
+null-parent diagnostic. A native-UI control on that version is the next
+discriminating check before changing theme code or proposing an exception.
+PR #29 is not merged and the Local store is untouched.
 
 ### Recorded WooCommerce Screening Evidence
 
