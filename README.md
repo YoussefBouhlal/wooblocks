@@ -10,10 +10,12 @@ A standalone WordPress block theme for an editorial fashion storefront, with mer
 
 The theme works as a publishing site without WooCommerce. Commerce is unavailable until that dependency is installed. SureCart is not a replacement for this theme's WooCommerce integration.
 
-WordPress 6.7 / PHP 7.4 are the advertised publishing minimums, not completed
-functional cross-version findings. The publishing compatibility matrix below
-has been prepared but has not yet been run. Existing syntax and Theme Check
-coverage does not establish runtime support for all advertised combinations.
+WordPress 6.7 / PHP 7.4 remain the publishing minimums. The sampled publishing
+matrix passed on WordPress 6.7 and 7.1.5, each with PHP 7.4.33 and 8.3.37,
+without active plugins. This is functional screening of those combinations,
+not certification of every intervening version or complete release acceptance.
+Use maintained platform versions; a compatibility minimum is not a recommendation
+to downgrade. Commerce requirements remain separate.
 
 ### WooCommerce Support Policy
 
@@ -103,7 +105,7 @@ The source's newsletter, wishlist, quick view, recently viewed products, and ani
 ### Publishing Compatibility Screening
 
 The manual-only **Publishing Compatibility Screening** workflow is separate from
-the required checks and the WooCommerce screen. It prepares four disposable
+the required checks and the WooCommerce screen. It screens four disposable
 combinations: WordPress 6.7 and 7.1.5, each on PHP 7.4 and 8.3. Releases are
 explicitly selected rather than resolved through `latest`; actual PHP patch
 versions and the theme commit are recorded. WordPress installation must satisfy
@@ -130,12 +132,26 @@ days. Treat traces as disposable authenticated test evidence, not public assets.
 
 Run the boundary tests locally with
 `node --test tools/compatibility/publishing-diagnostics.test.cjs`.
-The workflow must be published before it can be dispatched. Publication and runs
-require separate approval; local syntax, lint, and boundary tests are not evidence
-that these platform combinations passed. The advertised minimums remain unchanged
-pending actual results. Attribute failures before fixing theme code or proposing
-a changed minimum; do not suppress diagnostics to obtain a pass. Even successful
-sampled runs would not certify every intervening platform combination.
+Dispatch the workflow manually for the revision being evaluated. Attribute failures
+before fixing theme code or proposing a changed minimum; do not suppress diagnostics
+to obtain a pass. Local syntax, lint, and boundary tests are not platform passes.
+
+On 2026-12-04, branch run 47300743240 screened theme commit 6da889a. All four
+combinations passed every journey group, including desktop/mobile publishing,
+static-homepage switching, and editor save/reload/frontend persistence. Actual
+PHP releases were 7.4.33 and 8.3.37. Each pair had zero unexpected diagnostics
+and browser errors, with only the two deliberate 404-document messages recorded
+as expected. This was a clean sampled publishing pass, not a commerce pass or
+complete release acceptance. Full artifacts are retained for 14 days and were
+also downloaded to the ignored .cache/publishing-run-47300743240 directory.
+
+The initial main run 47299731466 reached the navigation journey on all four pairs
+but failed because the harness expected an unshipped Publishing page header link.
+The non-commerce header intentionally supplies Home rather than a generated page
+list. PR #28 corrects the test to activate Home from another page and assert the
+destination and rendered posts. Theme runtime and diagnostic gates are unchanged;
+the original failed run is not counted as a platform pass. Fresh merged-main
+screening remains pending at the time of this branch evidence record.
 
 ### WooCommerce Compatibility Screening
 
