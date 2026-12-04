@@ -358,6 +358,35 @@ maintenance release supplies a clean replacement for 6.7. Releases 6.7.2 through
 support floor is established. Complete editor acceptance remains open, PR #29 is
 unmerged, and no diagnostic waiver or support change is approved.
 
+#### WordPress 6.8 Candidate Screening
+
+The user authorized investigation of a later release on 2026-12-04. The manual
+publishing selector now also accepts exact WordPress 6.8, retaining the established
+default matrix and both PHP candidates. This is a screening input only; neither
+theme metadata nor support claims were changed.
+
+Run 47322806970 screened commit 9ec762c91677455b5f4a438ec88d59d710d45d7b on
+WordPress 6.8 with PHP 7.4.33 and 8.3.37. Both jobs passed under the unchanged
+strict gates. Each completed 28 available editor round trips, recorded six
+WooCommerce-dependent layouts as unavailable rather than passed, and completed
+all four publishing journey groups, including 1280px/390px publishing, static
+homepage switching, and editor/frontend persistence. Unexpected browser errors
+were empty. Before/after-activation and final PHP logs and setup stderr were empty;
+php-diagnostics.json reports pass, with no known-issue exception.
+
+Downloaded artifacts independently verified the exact loaded WordPress/PHP
+versions, theme commit, full layout inventory, journey completion, and raw logs.
+They are retained for 14 days in Actions and downloaded under ignored
+`.cache/editor-candidate-wp68`. This is the first clean later-release publishing
+candidate in this investigation, not a declaration of a support floor or proof
+of the precise upstream fix. Untested 6.7 patches, later 6.8 patches, intermediate
+versions, and commerce on 6.8 are not certified by this result.
+
+WordPress 6.7 remains an overall failed editor screen. The agreed original
+cross-platform acceptance is therefore still open until the user decides whether
+to adopt a different publishing baseline or another explicitly scoped policy.
+No exception, core/theme runtime workaround, Local mutation, or merge was made.
+
 ### Recorded WooCommerce Screening Evidence
 
 On 2026-12-03, branch commit cbd755a completed the storefront/editor browser
