@@ -7,6 +7,7 @@ const {
 	invalidBlocks,
 	existingBlockEdit,
 	unavailableCommerceBlocks,
+	blockAtPath,
 } = require( './editor-layouts.cjs' );
 
 async function auditEditorLayouts( page, output ) {
@@ -102,21 +103,43 @@ async function auditEditorLayouts( page, output ) {
 					} )
 				)
 				.toBe( true );
+			const saved = await savedContent( page, layout );
+			const persistedEdit = blockAtPath( saved.blocks, record.edit.path );
+			assert.equal( persistedEdit.name, record.edit.name );
+			assert.deepEqual(
+				persistedEdit.attributes[ record.edit.attribute ],
+				record.edit.value,
+				'Server record must contain the exact existing-block edit'
+			);
 			record.stage = 'reload';
 			await page.reload();
 			await expect
 				.poll(
 					() =>
-						page.evaluate( () =>
-							globalThis.wp?.data
-								?.select( 'core/editor' )
-								?.getEditedPostContent()
+						page.evaluate(
+							() =>
+								globalThis.wp?.data
+									?.select( 'core/block-editor' )
+									?.getBlocks().length > 0
 						),
 					{ timeout: 60000 }
 				)
-				.toBe( edited.content );
+				.toBe( true );
+			const reloaded = await savedContent( page, layout );
+			assert.equal(
+				reloaded.content,
+				saved.content,
+				'Saved content must survive reload byte-for-byte'
+			);
 			const after = await snapshot( page );
 			assertValid( after, layout.id );
+			assert.deepEqual(
+				blockAtPath( after.blocks, record.edit.path ).attributes[
+					record.edit.attribute
+				],
+				record.edit.value,
+				'Reloaded editor must retain the exact edit'
+			);
 			await noRecoveryPrompts( page );
 			assert.equal(
 				after.dirty,
@@ -147,6 +170,32 @@ async function auditEditorLayouts( page, output ) {
 			JSON.stringify( results, null, 2 ) + '\n'
 		);
 	}
+}
+
+async function savedContent( page, layout ) {
+	return page.evaluate( async ( entity ) => {
+		const base =
+			entity.host === 'wp_template_part' ? 'template-parts' : 'templates';
+		const record = await globalThis.wp.apiFetch( {
+			path: `/wp/v2/${ base }/${ entity.id }?context=edit`,
+		} );
+		function plain( blocks ) {
+			return blocks.map( ( block ) => ( {
+				name: block.name,
+				attributes: {
+					...block.attributes,
+					...( block.attributes.content !== undefined
+						? { content: String( block.attributes.content ) }
+						: {} ),
+				},
+				innerBlocks: plain( block.innerBlocks ),
+			} ) );
+		}
+		return {
+			content: record.content.raw,
+			blocks: plain( globalThis.wp.blocks.parse( record.content.raw ) ),
+		};
+	}, layout );
 }
 
 async function snapshot( page ) {

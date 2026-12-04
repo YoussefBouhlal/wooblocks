@@ -29,9 +29,16 @@ function invalidBlocks( blocks, registered ) {
 }
 
 function existingBlockEdit( blocks, marker ) {
-	const flattened = blocks.flatMap( function flatten( block ) {
-		return [ block, ...( block.innerBlocks || [] ).flatMap( flatten ) ];
-	} );
+	function flatten( children, parent = [] ) {
+		return children.flatMap( ( block, index ) => {
+			const path = [ ...parent, index ];
+			return [
+				{ ...block, path },
+				...flatten( block.innerBlocks || [], path ),
+			];
+		} );
+	}
+	const flattened = flatten( blocks );
 	const textBlock = flattened.find(
 		( block ) =>
 			[ 'core/heading', 'core/paragraph', 'core/button' ].includes(
@@ -41,6 +48,7 @@ function existingBlockEdit( blocks, marker ) {
 	if ( textBlock ) {
 		return {
 			clientId: textBlock.clientId,
+			path: textBlock.path,
 			name: textBlock.name,
 			attribute: 'content',
 			value: `${ textBlock.attributes.content } ${ marker }`,
@@ -57,6 +65,7 @@ function existingBlockEdit( blocks, marker ) {
 	const style = container.attributes.style || {};
 	return {
 		clientId: container.clientId,
+		path: container.path,
 		name: container.name,
 		attribute: 'style',
 		value: {
@@ -107,9 +116,22 @@ function unavailableCommerceBlocks( state, woocommerce ) {
 	return [ ...new Set( dependencies ) ];
 }
 
+function blockAtPath( blocks, path ) {
+	let block;
+	for ( const index of path ) {
+		block = blocks[ index ];
+		if ( ! block ) {
+			throw new Error( 'The edited block is missing after reload.' );
+		}
+		blocks = block.innerBlocks || [];
+	}
+	return block;
+}
+
 module.exports = {
 	layoutInventory,
 	invalidBlocks,
 	existingBlockEdit,
 	unavailableCommerceBlocks,
+	blockAtPath,
 };

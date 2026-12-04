@@ -6,6 +6,7 @@ const {
 	invalidBlocks,
 	existingBlockEdit,
 	unavailableCommerceBlocks,
+	blockAtPath,
 } = require( './editor-layouts.cjs' );
 const { assessEditorEvidence } = require( './editor-evidence.cjs' );
 
@@ -79,6 +80,7 @@ test( 'edit changes existing nested text without replacing its content', () => {
 		),
 		{
 			clientId: 'heading',
+			path: [ 0, 0 ],
 			name: 'core/heading',
 			attribute: 'content',
 			value: 'Original Audit',
@@ -215,4 +217,28 @@ test( 'dependency evidence never counts as a commerce round-trip pass', () => {
 			)
 		);
 	}
+} );
+
+test( 'persisted edit lookup uses the exact selected block, not another matching block', () => {
+	const blocks = [
+		{
+			name: 'core/group',
+			innerBlocks: [
+				{ name: 'core/heading', attributes: { content: 'Original' } },
+				{
+					name: 'core/heading',
+					attributes: { content: 'Original Audit' },
+				},
+			],
+		},
+	];
+	assert.equal(
+		blockAtPath( blocks, [ 0, 0 ] ).attributes.content,
+		'Original'
+	);
+	assert.equal(
+		blockAtPath( blocks, [ 0, 1 ] ).attributes.content,
+		'Original Audit'
+	);
+	assert.throws( () => blockAtPath( blocks, [ 0, 2 ] ) );
 } );
