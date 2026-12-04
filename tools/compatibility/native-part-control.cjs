@@ -83,12 +83,14 @@ async function main() {
 				.selectBlock( part.clientId );
 		} );
 		const autosave = page.waitForResponse(
-			( response ) =>
-				response
-					.url()
-					.includes(
-						'/template-parts/twentytwentyfive//footer/autosaves'
-					),
+			( response ) => {
+				const url = new URL( response.url() );
+				return (
+					url.searchParams.get( 'rest_route' ) || url.pathname
+				).endsWith(
+					'/template-parts/twentytwentyfive//footer/autosaves'
+				);
+			},
 			{ timeout: 30000 }
 		);
 		await page
