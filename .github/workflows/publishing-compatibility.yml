@@ -1,0 +1,106 @@
+name: Publishing Compatibility Screening
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screen:
+    name: Publishing (WordPress ${{ matrix.wordpress }} / PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        wordpress: ['6.7', '7.1.5']
+        php: ['7.4', '8.3']
+    env:
+      WP_VERSION: ${{ matrix.wordpress }}
+      SCREEN_PHP_SERIES: ${{ matrix.php }}
+      WP_CLI_CACHE_DIR: ${{ github.workspace }}/.cache/wp-cli-cache
+      SCREEN_SITE: ${{ github.workspace }}/.cache/publishing-screen
+      SCREEN_OUTPUT: ${{ github.workspace }}/.cache/publishing-results
+      SCREEN_TOOLS: ${{ github.workspace }}/.cache/publishing-tools
+      SCREEN_BASE_URL: http://127.0.0.1:8088
+      SCREEN_ADMIN_PASSWORD: disposable-admin-password
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: wordpress
+          MYSQL_DATABASE: screening
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pwordpress"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          ini-values: error_reporting=E_ALL, display_errors=Off, log_errors=On
+          tools: wp-cli:2.12.0
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Create pinned disposable publishing installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$SCREEN_OUTPUT" "$SCREEN_TOOLS"
+          exec 2> >(tee "$SCREEN_OUTPUT/setup-stderr.log" >&2)
+          printf 'Theme commit: %s\nWordPress requested: %s\nPHP actual: %s\n' "$(git rev-parse HEAD)" "$WP_VERSION" "$(php -r 'echo PHP_VERSION;')" > "$SCREEN_OUTPUT/versions.txt"
+          wp core download --path="$SCREEN_SITE" --version="$WP_VERSION" --skip-content
+          wp config create --path="$SCREEN_SITE" --dbname=screening --dbuser=root --dbpass=wordpress --dbhost=127.0.0.1:3306
+          wp config set WP_DEBUG true --raw --path="$SCREEN_SITE"
+          wp config set WP_DEBUG_LOG true --raw --path="$SCREEN_SITE"
+          wp config set WP_DEBUG_DISPLAY false --raw --path="$SCREEN_SITE"
+          mkdir -p "$SCREEN_SITE/wp-content"
+          touch "$SCREEN_SITE/wp-content/debug.log"
+          wp core install --path="$SCREEN_SITE" --url="$SCREEN_BASE_URL" --title='Publishing Screening' --admin_user=screen-admin --admin_password="$SCREEN_ADMIN_PASSWORD" --admin_email=admin@example.test --skip-email
+          theme="$SCREEN_SITE/wp-content/themes/wooblocks"
+          mkdir -p "$theme"
+          cp functions.php style.css theme.json README.md readme.txt screenshot.png "$theme/"
+          cp -R assets parts patterns templates "$theme/"
+          cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-before-activation.log"
+          wp theme activate wooblocks --path="$SCREEN_SITE"
+          cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-after-activation.log"
+          wp eval-file tools/compatibility/publishing-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
+      - name: Install pinned browser tooling
+        run: |
+          set -euo pipefail
+          cp tools/compatibility/package.json "$SCREEN_TOOLS/"
+          npm install --prefix "$SCREEN_TOOLS" --package-lock=false
+          "$SCREEN_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Screen publishing and editor behavior
+        env:
+          NODE_PATH: ${{ github.workspace }}/.cache/publishing-tools/node_modules
+        run: |
+          set -euo pipefail
+          wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          node tools/compatibility/publishing-screen.cjs
+      - name: Require complete evidence and clean diagnostics
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$SCREEN_OUTPUT"
+          if [ -f "$SCREEN_SITE/wp-content/debug.log" ]; then
+            cp "$SCREEN_SITE/wp-content/debug.log" "$SCREEN_OUTPUT/php-debug.log"
+          fi
+          node --test tools/compatibility/publishing-diagnostics.test.cjs
+          node tools/compatibility/publishing-diagnostics.cjs
+      - name: Preserve publishing evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publishing-wp-${{ matrix.wordpress }}-php-${{ matrix.php }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ github.workspace }}/.cache/publishing-results
+          if-no-files-found: error
+          retention-days: 14
