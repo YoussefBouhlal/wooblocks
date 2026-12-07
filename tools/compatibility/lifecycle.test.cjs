@@ -5,6 +5,75 @@ const { join } = require( 'node:path' );
 const { test } = require( 'node:test' );
 const { assessLifecycleEvidence } = require( './lifecycle.cjs' );
 
+test( 'real WordPress parser recovers only the public assigned shop from an empty stale product query', () => {
+	const core = process.env.SCREEN_SITE || join( __dirname, '../../../../..' );
+	const result = spawnSync(
+		'php',
+		[
+			'-d',
+			'display_errors=1',
+			'-r',
+			`
+		define( 'ABSPATH', getenv( 'WB_TEST_CORE' ) . '/' );
+		require ABSPATH . 'wp-includes/plugin.php';
+		require ABSPATH . 'wp-includes/class-wp.php';
+		require ABSPATH . 'wp-includes/class-wp-matchesmapregex.php';
+		function home_url() { return 'http://example.test/'; }
+		function get_post_types() { return array(); }
+		function get_taxonomies() { return array(); }
+		function is_admin() { return false; }
+		function wp_resolve_numeric_slug_conflicts( $query ) { return $query; }
+		function get_option( $name ) { return 'woocommerce_shop_page_id' === $name ? 5 : false; }
+		function absint( $value ) { return abs( (int) $value ); }
+		function get_post( $id ) { return $GLOBALS['shop']; }
+		function is_post_publicly_viewable( $post ) { return 'publish' === $post->post_status; }
+		function get_page_uri( $post ) { return $GLOBALS['shop_path']; }
+		$GLOBALS['shop'] = (object) array( 'ID' => 5, 'post_type' => 'page', 'post_status' => 'publish' );
+		$GLOBALS['shop_path'] = 'merchant-shop';
+		require getenv( 'WB_TEST_THEME' ) . '/functions.php';
+		$wp_rewrite = new class {
+			public $index = 'index.php';
+			public $use_verbose_page_rules = false;
+			public function wp_rewrite_rules() { return array( '(.+?)/?$' => 'index.php?post_type=product' ); }
+		};
+		$_SERVER['PHP_SELF'] = '/index.php';
+		$check = static function ( $path, $get, $expected ) {
+			$_SERVER['REQUEST_URI'] = '/' . $path . '/';
+			$_GET = $get;
+			$_POST = array();
+			$request = new WP();
+			$request->parse_request();
+			if ( $request->query_vars !== $expected ) { throw new RuntimeException( 'Wrong route: ' . json_encode( $request->query_vars ) ); }
+		};
+		$check( 'merchant-shop', array(), array( 'page_id' => 5 ) );
+		$check( 'unrelated', array(), array() );
+		$check( 'merchant-shop', array( 's' => 'shirt' ), array( 's' => 'shirt' ) );
+		$GLOBALS['shop']->post_status = 'private';
+		$check( 'merchant-shop', array(), array() );
+		$GLOBALS['shop']->post_status = 'publish';
+		$GLOBALS['shop_path'] = 'parent/merchant-shop';
+		$check( 'parent/merchant-shop', array(), array( 'page_id' => 5 ) );
+		$GLOBALS['shop']->post_type = 'post';
+		$check( 'parent/merchant-shop', array(), array() );
+		eval( 'class WooCommerce {}' );
+		$GLOBALS['shop']->post_type = 'page';
+		$check( 'parent/merchant-shop', array(), array() );
+		echo 'REAL_PARSER_RECOVERY_PASS';
+	`,
+		],
+		{
+			encoding: 'utf8',
+			env: {
+				...process.env,
+				WB_TEST_CORE: core,
+				WB_TEST_THEME: join( __dirname, '../..' ),
+			},
+		}
+	);
+	assert.equal( result.status, 0, result.stdout + result.stderr );
+	assert.equal( result.stdout, 'REAL_PARSER_RECOVERY_PASS' );
+} );
+
 function fixture() {
 	const configuration = {
 		woocommerce: '11.0.0',

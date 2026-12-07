@@ -24,8 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         woocommerce: ${{ inputs.lifecycle && fromJSON('["11.0.0","11.3.1"]') || fromJSON(format('["{0}"]', inputs.woocommerce)) }}
-        activation: ${{ inputs.lifecycle && fromJSON('["theme-first"]') || fromJSON('["commerce-first"]') }}
-        permalink: ${{ inputs.lifecycle && fromJSON('["custom"]') || fromJSON('["plain"]') }}
+        activation: ${{ inputs.lifecycle && fromJSON('["commerce-first","theme-first"]') || fromJSON('["commerce-first"]') }}
+        permalink: ${{ inputs.lifecycle && fromJSON('["plain","post-name","custom"]') || fromJSON('["plain"]') }}
     env:
       WC_VERSION: ${{ matrix.woocommerce }}
       SCREEN_ACTIVATION_ORDER: ${{ matrix.activation }}
@@ -79,8 +79,6 @@ jobs:
           cp functions.php style.css theme.json README.md readme.txt screenshot.png "$theme/"
           cp -R assets parts patterns templates "$theme/"
           touch "$SCREEN_SITE/wp-content/debug.log"
-          mkdir -p "$SCREEN_SITE/wp-content/mu-plugins"
-          cp tools/compatibility/lifecycle-probe.php "$SCREEN_SITE/wp-content/mu-plugins/"
           wp plugin install woocommerce --version="$WC_VERSION" --path="$SCREEN_SITE"
           if [[ "$SCREEN_ACTIVATION_ORDER" == commerce-first ]]; then
             wp plugin activate woocommerce --path="$SCREEN_SITE"

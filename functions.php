@@ -259,6 +259,29 @@ add_filter( 'the_content', 'wooblocks_fallback_shortcodes', 12 );
 add_filter( 'render_block_core/shortcode', 'wooblocks_fallback_shortcodes', 20 );
 
 /**
+ * Recover the assigned shop page from a retained inactive product archive rule.
+ *
+ * @param WP $request Parsed WordPress request.
+ */
+function wooblocks_fallback_shop_request( $request ) {
+	if ( class_exists( 'WooCommerce' ) || is_admin() || array() !== $request->query_vars || 'post_type=product' !== $request->matched_query ) {
+		return;
+	}
+
+	$page_id = absint( get_option( 'woocommerce_shop_page_id' ) );
+	$page    = $page_id ? get_post( $page_id ) : null;
+	if ( ! $page || 'page' !== $page->post_type || ! is_post_publicly_viewable( $page ) ) {
+		return;
+	}
+
+	$path = get_page_uri( $page );
+	if ( $path && rawurldecode( trim( $request->request, '/' ) ) === rawurldecode( trim( $path, '/' ) ) ) {
+		$request->query_vars['page_id'] = $page_id;
+	}
+}
+add_action( 'parse_request', 'wooblocks_fallback_shop_request' );
+
+/**
  * Keep assigned store pages understandable even when their content is empty.
  *
  * @param string $content Rendered page content.
