@@ -428,6 +428,42 @@ All 112 focused local tests and scoped ESLint pass, as do workflow YAML/shell
 checks and whitespace validation. Fresh published-revision acceptance remains
 pending; PR #31 is not merged and Local data is untouched.
 
+### Lifecycle Acceptance Result
+
+The agreed scoped lifecycle task completed on 2026-12-07. Run 47854093648
+successfully screened commit ee1156dbab1d4460ac49bb0527b14c48f420f581 across
+all 12 combinations: WooCommerce 11.0.0/11.3.1, both activation orders, and
+plain/post-name/custom permalinks on WordPress 7.1.5 / PHP 8.3.37. All 144
+desktop/mobile lifecycle journeys, merchant-state preservation checks, and
+existing storefront/editor checks passed. Both required Automated Checks runs
+passed for this exact revision. This completion supersedes the pending-acceptance
+statements above, not the historical failed run records.
+
+All 12 artifacts were downloaded to ignored .cache/lifecycle-accepted-47854093648.
+Independent replay validated each lifecycle result, complete editor evidence,
+fresh-install evidence, recorded phase boundaries, and PHP classification against
+the intact original logs. Replayed diagnostic results exactly match CI. Each job
+reports pass with known issue, retaining one translation notice: six use the
+existing commerce-first setup identifier and six use the approved theme-first
+first-bootstrap identifier. There are 12 accepted entries and zero unexpected
+entries across the matrix; this is not a clean upstream pass.
+
+No cron rescheduling error occurred in this successful run. Both inactive windows
+were captured and validated for every job, but the approved cron exception was
+not exercised by a live accepted event in this run. Its exact limits are covered
+by the diagnostic boundary tests; the prior theme-independent reproduction and
+failed-run evidence remain documented above. The 112 focused tests include 70
+diagnostic tests. Nothing was suppressed, cron execution remained enabled, and no
+cron state was pre-seeded or removed to obtain acceptance.
+
+Completion is limited to the agreed shipped/sampled saved layouts, store roles,
+permalink configurations, versions, and journeys. It does not establish full
+commerce acceptance, completed-order/payment coverage, arbitrary merchant content,
+all platform versions, or extracted release-ZIP acceptance. PR #31 remains
+unmerged: the successful matrix tests the published branch revision, not a future
+merge commit. Artifacts retain authenticated disposable evidence for 14 days and
+must not be published as site assets. The Local store remains untouched.
+
 ### Complete Editor Round Trips
 
 Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8
