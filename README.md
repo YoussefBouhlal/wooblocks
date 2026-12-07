@@ -390,6 +390,44 @@ evidence and signature/count/version boundaries, boundary tests, and a fresh
 full matrix run. Preserve the failed run as failed. PR #31 remains unmerged and
 the production checklist remains open; Local data is untouched.
 
+On 2026-12-07 the user approved developing separately bounded known-issue
+handling, conditional on captured inactive-phase evidence for cron. This
+supersedes the earlier no-expansion policy for the following exact cases only;
+earlier failed runs remain failed and are not retroactively accepted.
+
+For lifecycle screening only, both WooCommerce 11.0.0 and 11.3.1 on WordPress
+7.1.5 / PHP 8.3.x may report these separate identifiers:
+
+- wc-VERSION-theme-first-bootstrap-i18n: one exact attributed WooCommerce
+	translation notice, including its original core source line, inside the first
+	fresh-install wp eval-file bootstrap only and only for theme-first activation.
+- wc-VERSION-inactive-action-scheduler-cron: at most one exact
+	action_scheduler_run_queue / invalid_schedule message with the every_minute
+	recurrence, WP Cron argument, and 60-second interval per verified inactive
+	browser interval. There are two intervals: shipped defaults and saved layout.
+
+The recorder captures cumulative PHP logs and start/end clocks around the first
+CLI snapshot and each inactive interval. Inactive recording begins only after
+the fixture confirms WooCommerce is absent, and ends after browser journeys and
+the unchanged-state recheck, before reactivation. The classifier requires both
+intervals, matching activation/permalink/version configuration, complete successful
+lifecycle evidence, append-only log prefixes, and valid UTC entry timestamps
+inside the recorded windows at the log's one-second resolution. Changed messages,
+duplicates beyond the limits, unknown warnings, missing or inconsistent evidence,
+and entries in gaps, active phases, or reactivation remain failures. Original
+activation handling remains unchanged for non-lifecycle screens; its lifecycle
+use requires commerce-first activation. Clean logs do not claim a known issue.
+
+Full original logs remain intact in php-bootstrap.json, php-phase-evidence.json,
+the normal phase snapshots, and php-debug.log. php-diagnostics.json retains
+accepted and unexpected text, separate issue identifiers, and per-interval
+accepted entries. Accepted diagnostics are reported as pass with known issue,
+never a clean upstream pass. No cron events are deleted/pre-seeded, cron execution
+is not disabled, and no diagnostic filters or runtime probes are installed.
+All 112 focused local tests and scoped ESLint pass, as do workflow YAML/shell
+checks and whitespace validation. Fresh published-revision acceptance remains
+pending; PR #31 is not merged and Local data is untouched.
+
 ### Complete Editor Round Trips
 
 Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8

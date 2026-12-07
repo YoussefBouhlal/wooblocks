@@ -30,6 +30,7 @@ jobs:
       WC_VERSION: ${{ matrix.woocommerce }}
       SCREEN_ACTIVATION_ORDER: ${{ matrix.activation }}
       SCREEN_PERMALINK: ${{ matrix.permalink }}
+      SCREEN_LIFECYCLE: ${{ inputs.lifecycle }}
       WP_VERSION: '7.1.5'
       SCREEN_PHP_SERIES: '8.3'
       WP_CLI_CACHE_DIR: ${{ github.workspace }}/.cache/wp-cli-cache
@@ -98,7 +99,6 @@ jobs:
       - name: Screen storefront and editor
         env:
           NODE_PATH: ${{ github.workspace }}/.cache/screen-tools/node_modules
-          SCREEN_LIFECYCLE: ${{ inputs.lifecycle }}
         run: |
           set -euo pipefail
           wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/server.log" 2>&1 &

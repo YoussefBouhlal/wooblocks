@@ -93,6 +93,15 @@ async function main() {
 		errors: [],
 		success: false,
 	};
+	const phaseEvidence = {
+		...JSON.parse(
+			readFileSync( join( output, 'php-bootstrap.json' ), 'utf8' )
+		),
+		inactive: [],
+	};
+	assert.deepEqual( phaseEvidence.configuration, configuration );
+	const phpLog = () =>
+		readFileSync( join( site, 'wp-content/debug.log' ), 'utf8' );
 	function wp( ...args ) {
 		const result = spawnSync( 'wp', [ ...args, `--path=${ site }` ], {
 			encoding: 'utf8',
@@ -311,6 +320,10 @@ async function main() {
 					'Merchant state changed across lifecycle phases'
 				);
 				assert.equal( state.active, phase !== 'inactive' );
+				const interval =
+					phase === 'inactive'
+						? { layout, before: phpLog(), start: Date.now() }
+						: null;
 				for ( const width of widths ) {
 					await screen( state, layout, phase, width );
 				}
@@ -321,6 +334,11 @@ async function main() {
 					state,
 					'Browser journey changed fixture state'
 				);
+				if ( interval ) {
+					interval.after = phpLog();
+					interval.end = Date.now();
+					phaseEvidence.inactive.push( interval );
+				}
 			}
 		}
 		const restored = fixture( 'inspect' );
@@ -356,6 +374,10 @@ async function main() {
 		}
 		throw error;
 	} finally {
+		writeFileSync(
+			join( output, 'php-phase-evidence.json' ),
+			JSON.stringify( phaseEvidence, null, 2 ) + '\n'
+		);
 		writeFileSync(
 			join( output, 'lifecycle-results.json' ),
 			JSON.stringify( evidence, null, 2 ) + '\n'
