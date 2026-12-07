@@ -207,7 +207,8 @@ async function main() {
 				page.locator( '.wc-block-mini-cart__button' ).first()
 			).toBeVisible();
 			const shopLink = page
-				.locator( `a[href="${ state.routes.shop }"]` )
+				.getByRole( 'link' )
+				.and( page.locator( `a[href="${ state.routes.shop }"]` ) )
 				.first();
 			await expect( shopLink ).toBeVisible();
 			await shopLink.click();
