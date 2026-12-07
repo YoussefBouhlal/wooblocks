@@ -282,6 +282,43 @@ all agreed combinations pass on a published revision. Publication and workflow
 dispatch require separate approval. Run focused tests with
 `node --test tools/compatibility/lifecycle.test.cjs`.
 
+Publication was authorized on 2026-12-07. PR #31 contains the harness on
+`test/commerce-lifecycle-routing`. Initial run 47841769314 at acb80ad exposed
+a hidden navigation duplicate selected by DOM order. Run 47843002365 at 8ca57ca
+confirmed the accessible-link correction, then exposed two further harness
+assumptions: plain Shop URLs canonically redirect to the product archive, and
+the expanded WP_Post export includes a virtual page_template value. The harness
+now checks the plugin-generated catalog destination and snapshots stored post
+properties plus complete metadata rather than virtual template resolution.
+
+Run 47844315076 screened commit 52466851108fd006f8fedd0b245d75b227162be8.
+Both commerce-first/plain combinations passed the complete workflow, including
+lifecycle journeys and the existing storefront/editor audit, with only the
+existing approved setup notice. Both theme-first/plain combinations completed
+the browser step but failed PHP diagnostics. The representative 11.3.1 log
+contains an early WooCommerce translation notice outside the accepted activation
+window; its caller has not been independently attributed for this sequence.
+No exception is extended to cover it.
+
+All eight pretty-permalink jobs failed before overall acceptance. In the retained
+11.3.1 commerce-first/custom artifact, both active default-layout widths passed;
+after deactivation, /merchant-shop/ rendered the publishing blog without the
+required unavailable-shopping message. The trace confirms the requested URL,
+and the failure screenshot confirms the rendered blog. Stale rewrite rules are
+a hypothesis, not an established root cause or an accepted workaround. Later
+lifecycle phases and editor checks were not reached in that job; missing editor
+evidence also fails the final gate. Do not infer those states passed.
+
+Both required Automated Checks runs passed for 5246685. The local 79-test suite,
+scoped lint, PHP syntax/WPCS, and whitespace checks passed before publication;
+the subsequent narrow fixes passed the 17 lifecycle boundary tests and applicable
+lint/standards checks. None substitutes for the failed matrix. Original logs and
+per-job artifacts remain available for 14 days; selected evidence is downloaded
+under ignored .cache/lifecycle-* paths. PR #31 remains unmerged and the production
+task remains unchecked. No theme runtime, diagnostic exception, or Local store
+was changed. Next isolate the inactive pretty-route behavior and attribute the
+theme-first notice before considering any implementation or policy change.
+
 ### Complete Editor Round Trips
 
 Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8
