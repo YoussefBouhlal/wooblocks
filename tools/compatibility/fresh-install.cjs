@@ -80,8 +80,16 @@ async function main() {
 	};
 	const inventory = layoutInventory( join( __dirname, '../..' ) );
 	const output = process.env.SCREEN_OUTPUT;
-	const snapshot = () =>
-		JSON.parse(
+	let firstSnapshot = true;
+	const snapshot = () => {
+		const capture =
+			firstSnapshot && process.env.SCREEN_LIFECYCLE === 'true';
+		firstSnapshot = false;
+		const logPath = join( process.env.SCREEN_SITE, 'wp-content/debug.log' );
+		const bootstrap = capture
+			? { before: readFileSync( logPath, 'utf8' ), start: Date.now() }
+			: null;
+		const state = JSON.parse(
 			execFileSync(
 				'wp',
 				[
@@ -92,6 +100,27 @@ async function main() {
 				{ encoding: 'utf8' }
 			)
 		);
+		if ( capture ) {
+			bootstrap.after = readFileSync( logPath, 'utf8' );
+			bootstrap.end = Date.now();
+			writeFileSync(
+				join( output, 'php-bootstrap.json' ),
+				JSON.stringify(
+					{
+						configuration: {
+							woocommerce: process.env.WC_VERSION,
+							order: process.env.SCREEN_ACTIVATION_ORDER,
+							permalink: process.env.SCREEN_PERMALINK,
+						},
+						bootstrap,
+					},
+					null,
+					2
+				) + '\n'
+			);
+		}
+		return state;
+	};
 	const result = { success: false, errors: [], passed: [] };
 	let browser;
 	let context;

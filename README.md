@@ -240,6 +240,230 @@ separate production-checklist tasks. The selected minimum is WooCommerce 11.0.0,
 as documented in the support policy above; broader acceptance at that floor and
 verification of advertised platform combinations remain release requirements.
 
+### Commerce Lifecycle And Routing Screening
+
+Scope approved on 2026-12-07: the WooCommerce screening workflow has an opt-in
+`lifecycle` input. When selected, it ignores the single-version input and runs
+12 disposable combinations: WooCommerce 11.0.0/11.3.1, commerce-first/theme-first
+initial activation, and plain/post-name/custom `/journal/%postname%/` permalinks.
+WordPress remains 7.1.5 and PHP remains series 8.3; actual patch versions and the
+theme revision are recorded. The Local store is never used.
+
+Each installation runs the untouched-default checkpoint before commerce seeding.
+It then renames the assigned Shop, Cart, Checkout, and My account pages and checks
+active, inactive, and reactivated phases on that same installation, without
+reseeding between phases. This cycle runs first with shipped layouts, then with
+a saved front-page layout, header, and Navigation record. At 1280px and 390px,
+checks cover generated shop links, product/cart rendering, the actual cart checkout
+control, hydrated populated checkout, customer login, and Orders, Addresses, and
+Account details endpoints. No order is submitted or account information edited.
+
+Inactive checks require usable publishing defaults or preserved saved merchant
+text, unavailable-shopping messages on assigned store pages, and no exposed
+recognizable commerce controls/raw account shortcodes. Saved navigation retains
+its ordinary content link, page-backed commerce links, and authored commerce URL;
+automatic menu cleanup or saved-homepage replacement is not required. Content,
+metadata, theme associations, page assignments, and publishing/permalink settings
+are compared across lifecycle phases and before/after browser journeys. Lifecycle
+fixtures are removed before the existing editor audit; renamed page URLs are
+passed forward rather than reseeding the store.
+
+The original PHP diagnostic classifier and theme-activation log boundaries remain
+unchanged. WooCommerce activation in theme-first mode occurs after that boundary;
+any notice there or during later lifecycle activity is unexpected, not covered by
+the existing initial-bootstrap exception. Logs are never cleared to obtain a pass.
+Each matrix job retains lifecycle results, CLI output, per-journey traces, and a
+failure screenshot when available, alongside the normal evidence for 14 days.
+Treat these as sensitive disposable authenticated evidence.
+
+Local boundary tests, PHP syntax/standards, lint, and workflow parsing do not
+establish a lifecycle compatibility pass. The production task remains open until
+all agreed combinations pass on a published revision. Publication and workflow
+dispatch require separate approval. Run focused tests with
+`node --test tools/compatibility/lifecycle.test.cjs`.
+
+Publication was authorized on 2026-12-07. PR #31 contains the harness on
+`test/commerce-lifecycle-routing`. Initial run 47841769314 at acb80ad exposed
+a hidden navigation duplicate selected by DOM order. Run 47843002365 at 8ca57ca
+confirmed the accessible-link correction, then exposed two further harness
+assumptions: plain Shop URLs canonically redirect to the product archive, and
+the expanded WP_Post export includes a virtual page_template value. The harness
+now checks the plugin-generated catalog destination and snapshots stored post
+properties plus complete metadata rather than virtual template resolution.
+
+Run 47844315076 screened commit 52466851108fd006f8fedd0b245d75b227162be8.
+Both commerce-first/plain combinations passed the complete workflow, including
+lifecycle journeys and the existing storefront/editor audit, with only the
+existing approved setup notice. Both theme-first/plain combinations completed
+the browser step but failed PHP diagnostics. The representative 11.3.1 log
+contains an early WooCommerce translation notice outside the accepted activation
+window; its caller has not been independently attributed for this sequence.
+No exception is extended to cover it.
+
+All eight pretty-permalink jobs failed before overall acceptance. In the retained
+11.3.1 commerce-first/custom artifact, both active default-layout widths passed;
+after deactivation, /merchant-shop/ rendered the publishing blog without the
+required unavailable-shopping message. The trace confirms the requested URL,
+and the failure screenshot confirms the rendered blog. Stale rewrite rules are
+a hypothesis, not an established root cause or an accepted workaround. Later
+lifecycle phases and editor checks were not reached in that job; missing editor
+evidence also fails the final gate. Do not infer those states passed.
+
+Both required Automated Checks runs passed for 5246685. The local 79-test suite,
+scoped lint, PHP syntax/WPCS, and whitespace checks passed before publication;
+the subsequent narrow fixes passed the 17 lifecycle boundary tests and applicable
+lint/standards checks. None substitutes for the failed matrix. Original logs and
+per-job artifacts remain available for 14 days; selected evidence is downloaded
+under ignored .cache/lifecycle-* paths. PR #31 remains unmerged and the production
+task remains unchecked. No theme runtime, diagnostic exception, or Local store
+was changed. Next isolate the inactive pretty-route behavior and attribute the
+theme-first notice before considering any implementation or policy change.
+
+Follow-up attribution on 2026-12-07 supersedes the earlier unconfirmed routing
+hypothesis. Observe-only run 47847769668 at d7de2dc screened both WooCommerce
+versions with theme-first activation and custom permalinks on WordPress 7.1.5 /
+PHP 8.3.37. In both, the retained merchant-shop/?$ rule resolves to
+post_type=product; after deactivation WordPress discards the unregistered product
+type, leaving empty query variables and is_home=true instead of the assigned
+Shop page. This is request routing, not a missing message in a correctly resolved
+page template. No rewrite flush, cron-state workaround, or diagnostic filtering
+was used to obtain that evidence.
+
+The same probe captured both notices before init. The selected caller chain is
+bundled Jetpack Nonce_Handler::init_schedule -> wp_schedule_event ->
+wp_get_schedules -> WC_Install::cron_schedules -> translation. The stack reaches
+this through WP-CLI EvalFile_Command loading WordPress, not theme code. Only
+class/function/file/line fields were retained; no argument or object fields were
+exported. This establishes the upstream caller in this sequence, but does not
+approve a new exception window or convert diagnostics to a pass.
+
+Commit 3aa8761243c2e9e2d055d6c72708f14e18a2a932 adds a narrow parse_request
+recovery: only with WooCommerce absent, an empty parsed query, the exact retained
+product-archive query, and a path matching the current public assigned Shop page
+does it select that page by ID. It does not flush or persist rewrite changes,
+rewrite merchant content, alter active commerce routing, or claim support for
+unavailable product/category/pagination endpoints. The existing page fallback
+then supplies the unavailable-shopping message. A real WordPress request-parser
+regression failed before the fix and passed afterward, including unrelated-path,
+search, private-page, nested-path, wrong-post-type, and WooCommerce-active guards.
+
+All 80 focused local tests, applicable lint, PHP syntax/WPCS, and whitespace
+checks passed. Both required Automated Checks runs passed for 3aa8761. The probe
+is deleted and the workflow and diagnostic classifier exactly match their
+pre-probe versions. Full probe-free matrix run 47848923510 targets this runtime
+revision; its acceptance outcome is pending at this stage. PR #31 remains
+unmerged, the production task stays open, and Local data is untouched.
+
+Run 47848923510 completed on 2026-12-07 at runtime commit 3aa8761. All 12
+storefront/editor steps passed, and all 144 lifecycle journeys completed with
+preserved merchant state. Downloaded artifacts under ignored
+.cache/lifecycle-recovery-47848923510 independently passed the lifecycle assessor,
+editor evidence validator, and fresh-install verifier for every job. This
+includes the jobs where the PHP gate stopped later evidence validators in CI.
+The inactive pretty-permalink shop-routing defect is fixed for the agreed matrix.
+
+The overall workflow still failed: four jobs passed with their existing known
+setup issue and eight failed PHP diagnostics. All six theme-first jobs retained
+one unaccepted early-translation notice. Four jobs also reported an unaccepted
+cron rescheduling error for action_scheduler_run_queue with recurrence
+every_minute: WooCommerce 11.0.0 theme-first/plain and theme-first/custom, and
+11.3.1 commerce-first/post-name and commerce-first/custom. Two of these overlap
+the translation failures. No other unexpected diagnostic types appear in the
+retained classification records.
+
+The representative 11.3.1 commerce-first/custom cron error is timestamped
+15:04:23 UTC, matching the start of the saved-layout inactive phase. Action
+Scheduler supplies every_minute through its cron_schedules filter while loaded.
+An in-memory call through the real WordPress wp_reschedule_event reproduced
+invalid_schedule for a retained action_scheduler_run_queue event with a saved
+60-second interval but without that schedule provider, with no theme or database
+loaded. WordPress recovers the interval then wp_schedule_event still rejects the
+missing recurrence. This establishes the theme-independent failure mechanism;
+the CI records do not capture every background process or prove a complete race
+timeline for all four invocations.
+
+No cron event was removed or pre-seeded, no cron execution was disabled, and no
+diagnostic exception was expanded. Acceptance remains blocked by the unchanged
+diagnostic policy, not by a failed browser journey. Any proposed known-issue
+handling needs separate explicit approval, precise bootstrap/inactive-phase
+evidence and signature/count/version boundaries, boundary tests, and a fresh
+full matrix run. Preserve the failed run as failed. PR #31 remains unmerged and
+the production checklist remains open; Local data is untouched.
+
+On 2026-12-07 the user approved developing separately bounded known-issue
+handling, conditional on captured inactive-phase evidence for cron. This
+supersedes the earlier no-expansion policy for the following exact cases only;
+earlier failed runs remain failed and are not retroactively accepted.
+
+For lifecycle screening only, both WooCommerce 11.0.0 and 11.3.1 on WordPress
+7.1.5 / PHP 8.3.x may report these separate identifiers:
+
+- wc-VERSION-theme-first-bootstrap-i18n: one exact attributed WooCommerce
+	translation notice, including its original core source line, inside the first
+	fresh-install wp eval-file bootstrap only and only for theme-first activation.
+- wc-VERSION-inactive-action-scheduler-cron: at most one exact
+	action_scheduler_run_queue / invalid_schedule message with the every_minute
+	recurrence, WP Cron argument, and 60-second interval per verified inactive
+	browser interval. There are two intervals: shipped defaults and saved layout.
+
+The recorder captures cumulative PHP logs and start/end clocks around the first
+CLI snapshot and each inactive interval. Inactive recording begins only after
+the fixture confirms WooCommerce is absent, and ends after browser journeys and
+the unchanged-state recheck, before reactivation. The classifier requires both
+intervals, matching activation/permalink/version configuration, complete successful
+lifecycle evidence, append-only log prefixes, and valid UTC entry timestamps
+inside the recorded windows at the log's one-second resolution. Changed messages,
+duplicates beyond the limits, unknown warnings, missing or inconsistent evidence,
+and entries in gaps, active phases, or reactivation remain failures. Original
+activation handling remains unchanged for non-lifecycle screens; its lifecycle
+use requires commerce-first activation. Clean logs do not claim a known issue.
+
+Full original logs remain intact in php-bootstrap.json, php-phase-evidence.json,
+the normal phase snapshots, and php-debug.log. php-diagnostics.json retains
+accepted and unexpected text, separate issue identifiers, and per-interval
+accepted entries. Accepted diagnostics are reported as pass with known issue,
+never a clean upstream pass. No cron events are deleted/pre-seeded, cron execution
+is not disabled, and no diagnostic filters or runtime probes are installed.
+All 112 focused local tests and scoped ESLint pass, as do workflow YAML/shell
+checks and whitespace validation. Fresh published-revision acceptance remains
+pending; PR #31 is not merged and Local data is untouched.
+
+### Lifecycle Acceptance Result
+
+The agreed scoped lifecycle task completed on 2026-12-07. Run 47854093648
+successfully screened commit ee1156dbab1d4460ac49bb0527b14c48f420f581 across
+all 12 combinations: WooCommerce 11.0.0/11.3.1, both activation orders, and
+plain/post-name/custom permalinks on WordPress 7.1.5 / PHP 8.3.37. All 144
+desktop/mobile lifecycle journeys, merchant-state preservation checks, and
+existing storefront/editor checks passed. Both required Automated Checks runs
+passed for this exact revision. This completion supersedes the pending-acceptance
+statements above, not the historical failed run records.
+
+All 12 artifacts were downloaded to ignored .cache/lifecycle-accepted-47854093648.
+Independent replay validated each lifecycle result, complete editor evidence,
+fresh-install evidence, recorded phase boundaries, and PHP classification against
+the intact original logs. Replayed diagnostic results exactly match CI. Each job
+reports pass with known issue, retaining one translation notice: six use the
+existing commerce-first setup identifier and six use the approved theme-first
+first-bootstrap identifier. There are 12 accepted entries and zero unexpected
+entries across the matrix; this is not a clean upstream pass.
+
+No cron rescheduling error occurred in this successful run. Both inactive windows
+were captured and validated for every job, but the approved cron exception was
+not exercised by a live accepted event in this run. Its exact limits are covered
+by the diagnostic boundary tests; the prior theme-independent reproduction and
+failed-run evidence remain documented above. The 112 focused tests include 70
+diagnostic tests. Nothing was suppressed, cron execution remained enabled, and no
+cron state was pre-seeded or removed to obtain acceptance.
+
+Completion is limited to the agreed shipped/sampled saved layouts, store roles,
+permalink configurations, versions, and journeys. It does not establish full
+commerce acceptance, completed-order/payment coverage, arbitrary merchant content,
+all platform versions, or extracted release-ZIP acceptance. PR #31 remains
+unmerged: the successful matrix tests the published branch revision, not a future
+merge commit. Artifacts retain authenticated disposable evidence for 14 days and
+must not be published as site assets. The Local store remains untouched.
+
 ### Complete Editor Round Trips
 
 Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8
