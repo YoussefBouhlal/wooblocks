@@ -240,6 +240,48 @@ separate production-checklist tasks. The selected minimum is WooCommerce 11.0.0,
 as documented in the support policy above; broader acceptance at that floor and
 verification of advertised platform combinations remain release requirements.
 
+### Commerce Lifecycle And Routing Screening
+
+Scope approved on 2026-12-07: the WooCommerce screening workflow has an opt-in
+`lifecycle` input. When selected, it ignores the single-version input and runs
+12 disposable combinations: WooCommerce 11.0.0/11.3.1, commerce-first/theme-first
+initial activation, and plain/post-name/custom `/journal/%postname%/` permalinks.
+WordPress remains 7.1.5 and PHP remains series 8.3; actual patch versions and the
+theme revision are recorded. The Local store is never used.
+
+Each installation runs the untouched-default checkpoint before commerce seeding.
+It then renames the assigned Shop, Cart, Checkout, and My account pages and checks
+active, inactive, and reactivated phases on that same installation, without
+reseeding between phases. This cycle runs first with shipped layouts, then with
+a saved front-page layout, header, and Navigation record. At 1280px and 390px,
+checks cover generated shop links, product/cart rendering, the actual cart checkout
+control, hydrated populated checkout, customer login, and Orders, Addresses, and
+Account details endpoints. No order is submitted or account information edited.
+
+Inactive checks require usable publishing defaults or preserved saved merchant
+text, unavailable-shopping messages on assigned store pages, and no exposed
+recognizable commerce controls/raw account shortcodes. Saved navigation retains
+its ordinary content link, page-backed commerce links, and authored commerce URL;
+automatic menu cleanup or saved-homepage replacement is not required. Content,
+metadata, theme associations, page assignments, and publishing/permalink settings
+are compared across lifecycle phases and before/after browser journeys. Lifecycle
+fixtures are removed before the existing editor audit; renamed page URLs are
+passed forward rather than reseeding the store.
+
+The original PHP diagnostic classifier and theme-activation log boundaries remain
+unchanged. WooCommerce activation in theme-first mode occurs after that boundary;
+any notice there or during later lifecycle activity is unexpected, not covered by
+the existing initial-bootstrap exception. Logs are never cleared to obtain a pass.
+Each matrix job retains lifecycle results, CLI output, per-journey traces, and a
+failure screenshot when available, alongside the normal evidence for 14 days.
+Treat these as sensitive disposable authenticated evidence.
+
+Local boundary tests, PHP syntax/standards, lint, and workflow parsing do not
+establish a lifecycle compatibility pass. The production task remains open until
+all agreed combinations pass on a published revision. Publication and workflow
+dispatch require separate approval. Run focused tests with
+`node --test tools/compatibility/lifecycle.test.cjs`.
+
 ### Complete Editor Round Trips
 
 Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8
