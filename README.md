@@ -319,6 +319,41 @@ task remains unchecked. No theme runtime, diagnostic exception, or Local store
 was changed. Next isolate the inactive pretty-route behavior and attribute the
 theme-first notice before considering any implementation or policy change.
 
+Follow-up attribution on 2026-12-07 supersedes the earlier unconfirmed routing
+hypothesis. Observe-only run 47847769668 at d7de2dc screened both WooCommerce
+versions with theme-first activation and custom permalinks on WordPress 7.1.5 /
+PHP 8.3.37. In both, the retained merchant-shop/?$ rule resolves to
+post_type=product; after deactivation WordPress discards the unregistered product
+type, leaving empty query variables and is_home=true instead of the assigned
+Shop page. This is request routing, not a missing message in a correctly resolved
+page template. No rewrite flush, cron-state workaround, or diagnostic filtering
+was used to obtain that evidence.
+
+The same probe captured both notices before init. The selected caller chain is
+bundled Jetpack Nonce_Handler::init_schedule -> wp_schedule_event ->
+wp_get_schedules -> WC_Install::cron_schedules -> translation. The stack reaches
+this through WP-CLI EvalFile_Command loading WordPress, not theme code. Only
+class/function/file/line fields were retained; no argument or object fields were
+exported. This establishes the upstream caller in this sequence, but does not
+approve a new exception window or convert diagnostics to a pass.
+
+Commit 3aa8761243c2e9e2d055d6c72708f14e18a2a932 adds a narrow parse_request
+recovery: only with WooCommerce absent, an empty parsed query, the exact retained
+product-archive query, and a path matching the current public assigned Shop page
+does it select that page by ID. It does not flush or persist rewrite changes,
+rewrite merchant content, alter active commerce routing, or claim support for
+unavailable product/category/pagination endpoints. The existing page fallback
+then supplies the unavailable-shopping message. A real WordPress request-parser
+regression failed before the fix and passed afterward, including unrelated-path,
+search, private-page, nested-path, wrong-post-type, and WooCommerce-active guards.
+
+All 80 focused local tests, applicable lint, PHP syntax/WPCS, and whitespace
+checks passed. Both required Automated Checks runs passed for 3aa8761. The probe
+is deleted and the workflow and diagnostic classifier exactly match their
+pre-probe versions. Full probe-free matrix run 47848923510 targets this runtime
+revision; its acceptance outcome is pending at this stage. PR #31 remains
+unmerged, the production task stays open, and Local data is untouched.
+
 ### Complete Editor Round Trips
 
 Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8
