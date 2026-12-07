@@ -212,7 +212,7 @@ async function main() {
 				.first();
 			await expect( shopLink ).toBeVisible();
 			await shopLink.click();
-			await expect( page ).toHaveURL( state.routes.shop );
+			await expect( page ).toHaveURL( state.catalog );
 			await expect(
 				page
 					.getByRole( 'link', {

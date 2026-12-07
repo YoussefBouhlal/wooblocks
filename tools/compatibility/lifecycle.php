@@ -144,7 +144,7 @@ foreach ( $wooblocks_state['pages'] as $wooblocks_role => $wooblocks_id ) {
 	}
 }
 foreach ( array_merge( array_values( $wooblocks_state['pages'] ), array_values( $wooblocks_state['saved'] ?? array() ) ) as $wooblocks_id ) {
-	$wooblocks_post = get_post( $wooblocks_id, ARRAY_A );
+	$wooblocks_post = get_object_vars( get_post( $wooblocks_id ) );
 	$wooblocks_report['persistent']['posts'][ $wooblocks_id ] = array(
 		'post'  => $wooblocks_post,
 		'meta'  => get_post_meta( $wooblocks_id ),
@@ -155,6 +155,7 @@ foreach ( array( 'permalink_structure', 'show_on_front', 'page_on_front', 'page_
 	$wooblocks_report['persistent']['options'][ $wooblocks_option ] = get_option( $wooblocks_option );
 }
 if ( class_exists( 'WooCommerce' ) ) {
+	$wooblocks_report['catalog'] = get_post_type_archive_link( 'product' );
 	foreach ( array(
 		'simple'   => 'screening-shirt',
 		'variable' => 'screening-jacket',
