@@ -354,6 +354,42 @@ pre-probe versions. Full probe-free matrix run 47848923510 targets this runtime
 revision; its acceptance outcome is pending at this stage. PR #31 remains
 unmerged, the production task stays open, and Local data is untouched.
 
+Run 47848923510 completed on 2026-12-07 at runtime commit 3aa8761. All 12
+storefront/editor steps passed, and all 144 lifecycle journeys completed with
+preserved merchant state. Downloaded artifacts under ignored
+.cache/lifecycle-recovery-47848923510 independently passed the lifecycle assessor,
+editor evidence validator, and fresh-install verifier for every job. This
+includes the jobs where the PHP gate stopped later evidence validators in CI.
+The inactive pretty-permalink shop-routing defect is fixed for the agreed matrix.
+
+The overall workflow still failed: four jobs passed with their existing known
+setup issue and eight failed PHP diagnostics. All six theme-first jobs retained
+one unaccepted early-translation notice. Four jobs also reported an unaccepted
+cron rescheduling error for action_scheduler_run_queue with recurrence
+every_minute: WooCommerce 11.0.0 theme-first/plain and theme-first/custom, and
+11.3.1 commerce-first/post-name and commerce-first/custom. Two of these overlap
+the translation failures. No other unexpected diagnostic types appear in the
+retained classification records.
+
+The representative 11.3.1 commerce-first/custom cron error is timestamped
+15:04:23 UTC, matching the start of the saved-layout inactive phase. Action
+Scheduler supplies every_minute through its cron_schedules filter while loaded.
+An in-memory call through the real WordPress wp_reschedule_event reproduced
+invalid_schedule for a retained action_scheduler_run_queue event with a saved
+60-second interval but without that schedule provider, with no theme or database
+loaded. WordPress recovers the interval then wp_schedule_event still rejects the
+missing recurrence. This establishes the theme-independent failure mechanism;
+the CI records do not capture every background process or prove a complete race
+timeline for all four invocations.
+
+No cron event was removed or pre-seeded, no cron execution was disabled, and no
+diagnostic exception was expanded. Acceptance remains blocked by the unchanged
+diagnostic policy, not by a failed browser journey. Any proposed known-issue
+handling needs separate explicit approval, precise bootstrap/inactive-phase
+evidence and signature/count/version boundaries, boundary tests, and a fresh
+full matrix run. Preserve the failed run as failed. PR #31 remains unmerged and
+the production checklist remains open; Local data is untouched.
+
 ### Complete Editor Round Trips
 
 Current acceptance scope, approved on 2026-12-04: publishing uses WordPress 6.8
