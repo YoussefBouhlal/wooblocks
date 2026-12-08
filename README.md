@@ -291,8 +291,8 @@ Run the local boundary and fixture-guard checks with
 `node --test tools/compatibility/product-acceptance.test.cjs`.
 These tests, PHP syntax/standards, lint, and workflow parsing are not a browser
 acceptance pass. Publication and dispatch were authorized on 2026-12-08; PR #32
-publishes this mode on `test/product-acceptance`. The production item remains
-open. Confirmed theme defects are in scope for repair;
+publishes this mode on `test/product-acceptance`. The scoped production item is
+complete with the evidence below. Confirmed theme defects are in scope for repair;
 plugin-owned failures remain unresolved unless explicitly accepted. No diagnostic
 exception is widened. This is not a new accessibility audit, cross-browser
 certification, gallery/load test, or checkout/payment acceptance.
@@ -306,10 +306,22 @@ simple-stock scenario groups at 1280px before failing the variation add-to-cart
 notice assertion. Retained 11.3.1 evidence shows a successful three-item cart
 addition and visible block notice, while the assertion selected only classic
 notices. Commit 3be460e recognizes both native notice forms, preserving message
-requirements and unchanged diagnostic rules. Run 48054926405 screens that
-correction; its final acceptance is pending. Later scenarios and the 390px pass
-are not established by either failed run. Both required PR Automated Checks
-passed on 3be460e. Local remains untouched; PR #32 is not merged.
+requirements and unchanged diagnostic rules. Later scenarios and the 390px pass
+are not established by either failed run.
+
+Run 48054926405 screened 3be460e5500f77bfd64e75cadcf29db067ac2042 and passed
+both complete workflows on WordPress 7.1.5 / PHP 8.3.37. Downloaded evidence
+independently validates all 24 product scenario groups per WooCommerce version,
+all six expected pending reviews with persisted rating/identity/eligibility,
+and zero browser errors. The existing storefront/editor and evidence gates also
+passed. Each PHP diagnostic result is `pass with known issue`: exactly one
+previously approved version-specific Jetpack setup notice and zero unexpected
+entries. This is not a clean upstream diagnostic pass or an expanded exception.
+The agreed product acceptance is complete for the two versions and widths;
+other release tasks and documented exclusions remain. Both required Automated
+Checks passed on the screened code commit. Artifacts are retained for 14 days
+and downloaded to the ignored `.cache/product-evidence-48054926405` directory.
+Local remains untouched; PR #32 is not merged.
 
 ### Commerce Lifecycle And Routing Screening
 
