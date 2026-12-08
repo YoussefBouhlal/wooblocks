@@ -232,13 +232,70 @@ compatibility is not necessarily monotonic across releases. Record the commit,
 all three platform versions, run reference, outcomes, and exclusions for each
 candidate. This workflow records a commit, not a release-ZIP acceptance result.
 
-A passing screen is not a support promise or full acceptance. It does not cover
-all block attribute schemas, sorting correctness/pagination, product gallery interactions,
+A passing default screen is not a support promise or full acceptance. It does not cover
+all block attribute schemas, sorting correctness/pagination (see the opt-in product
+acceptance mode below), product gallery interactions,
 responsive/keyboard/screen-reader acceptance, shipping/taxes/coupons, payment
 errors, completed orders, or the full WordPress/PHP matrix. Those retain their
 separate production-checklist tasks. The selected minimum is WooCommerce 11.0.0,
 as documented in the support policy above; broader acceptance at that floor and
 verification of advertised platform combinations remain release requirements.
+
+### Product Acceptance Screening
+
+Scope approved on 2026-12-08: the manual WooCommerce workflow has a separate
+opt-in `products` input. Select `products: true` and `lifecycle: false` to screen
+both WooCommerce 11.0.0 and 11.3.1 on WordPress 7.1.5 / PHP 8.3, using the
+commerce-first/plain-permalink configuration and Chromium at 1280px and 390px.
+The single-version input is ignored in this mode. Selecting both optional modes
+fails before installation; this task does not expand the lifecycle matrix.
+
+After the untouched-default checkpoint and base fixtures, guarded CI-only
+fixtures create 26 parent products, unique sorting values, approved review/rating
+history, managed quantities, unavailable stock, backorders, and a product with
+mixed variation availability. Out-of-stock products remain visible in the
+catalog. A completed fixture order establishes purchaser eligibility through
+WooCommerce's order APIs; it does not submit checkout or process payment.
+Sales counters are seeded independently for predictable popularity sorting.
+The Local store is never used.
+
+The browser audit compares every catalog page against fixture-derived expected
+orders for all six shipped sorting options. It follows next, previous, and
+numbered links, checks matching and empty product searches, and checks search
+and sort preservation across pagination. Native product controls exercise
+available and unavailable simple/variable products, quantity validation and
+server rejection when the cart already contains the available quantity, and
+simple/variation backorder purchases. These are cart additions, not checkout
+orders, and are isolated from the original screening browser session.
+
+Reviews cover approved text and accessible rating display, required review/name/
+email fields, server rejection of missing ratings, guest and customer submissions,
+and pending-moderation feedback. The fixture switches the store-wide verified-owner
+restriction only in the disposable installation. Checks require rejection of a
+signed-in non-purchaser, no guest review form when restricted, and successful
+submission by the purchaser. CLI assertions then require exactly the six expected
+pending reviews with matching product, author identity, rating, and purchaser
+verification, and no stored rejected reviews. The original restriction is
+restored on successful completion. Submissions respect the native comment-flood
+interval rather than disabling its protection.
+
+Each version must record all 12 scenario groups at both widths, plus persisted
+review evidence, with no browser errors. The final evidence gate runs even after
+a failed browser step; missing or partial evidence cannot pass. Product fixtures,
+results, per-width traces, and failure screenshots join the existing artifacts
+and unchanged PHP diagnostic gates. Existing editor/default-storefront checks
+still run afterward. Artifacts contain sensitive disposable sessions and expire
+after 14 days.
+
+Run the local boundary and fixture-guard checks with
+`node --test tools/compatibility/product-acceptance.test.cjs`.
+These tests, PHP syntax/standards, lint, and workflow parsing are not a browser
+acceptance pass. Publication and dispatch require separate approval. As of
+2026-12-08, no product acceptance CI run has been dispatched for this change;
+the production item remains open. Confirmed theme defects are in scope for repair;
+plugin-owned failures remain unresolved unless explicitly accepted. No diagnostic
+exception is widened. This is not a new accessibility audit, cross-browser
+certification, gallery/load test, or checkout/payment acceptance.
 
 ### Commerce Lifecycle And Routing Screening
 
