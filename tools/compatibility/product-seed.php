@@ -186,6 +186,7 @@ WP_CLI::line(
 	wp_json_encode(
 		array(
 			'woocommerce' => WC_VERSION,
+			'perPage'     => wc_get_default_products_per_row() * wc_get_default_product_rows_per_page(),
 			'products'    => $wooblocks_records,
 			'shop'        => wc_get_page_permalink( 'shop' ),
 			'account'     => wc_get_page_permalink( 'myaccount' ),

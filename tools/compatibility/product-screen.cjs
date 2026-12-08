@@ -21,6 +21,9 @@ async function main() {
 	const fixtures = JSON.parse(
 		readFileSync( join( output, 'product-fixtures.json' ), 'utf8' )
 	);
+	const perPage = fixtures.perPage;
+	assert.ok( Number.isInteger( perPage ) && perPage > 0 );
+	assert.ok( fixtures.products.length > perPage );
 	const evidence = {
 		woocommerce: fixtures.woocommerce,
 		success: false,
@@ -101,9 +104,13 @@ async function main() {
 					sorting,
 					search
 				).map( ( product ) => product.name );
-				for ( let offset = 0; offset < expected.length; offset += 12 ) {
+				for (
+					let offset = 0;
+					offset < expected.length;
+					offset += perPage
+				) {
 					await expect( titles ).toHaveText(
-						expected.slice( offset, offset + 12 )
+						expected.slice( offset, offset + perPage )
 					);
 					await expect( control ).toHaveValue( sorting );
 					if ( search ) {
@@ -121,7 +128,7 @@ async function main() {
 					const next = page.locator(
 						'.wp-block-query-pagination-next'
 					);
-					if ( offset + 12 < expected.length ) {
+					if ( offset + perPage < expected.length ) {
 						await next.click();
 					} else {
 						await expect( next ).toHaveCount( 0 );
@@ -131,18 +138,18 @@ async function main() {
 					.locator( '.wp-block-query-pagination-previous' )
 					.click();
 				const previousOffset =
-					( Math.ceil( expected.length / 12 ) - 2 ) * 12;
+					( Math.ceil( expected.length / perPage ) - 2 ) * perPage;
 				await expect( titles ).toHaveText(
-					expected.slice( previousOffset, previousOffset + 12 )
+					expected.slice( previousOffset, previousOffset + perPage )
 				);
 				const numberedPage = previousOffset === 0 ? 2 : 1;
 				await page
 					.locator( '.wp-block-query-pagination-numbers a' )
 					.filter( { hasText: new RegExp( `^${ numberedPage }$` ) } )
 					.click();
-				const numberedOffset = ( numberedPage - 1 ) * 12;
+				const numberedOffset = ( numberedPage - 1 ) * perPage;
 				await expect( titles ).toHaveText(
-					expected.slice( numberedOffset, numberedOffset + 12 )
+					expected.slice( numberedOffset, numberedOffset + perPage )
 				);
 				await expect( control ).toHaveValue( sorting );
 				if ( search ) {
