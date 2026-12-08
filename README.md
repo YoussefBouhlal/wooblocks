@@ -290,12 +290,26 @@ after 14 days.
 Run the local boundary and fixture-guard checks with
 `node --test tools/compatibility/product-acceptance.test.cjs`.
 These tests, PHP syntax/standards, lint, and workflow parsing are not a browser
-acceptance pass. Publication and dispatch require separate approval. As of
-2026-12-08, no product acceptance CI run has been dispatched for this change;
-the production item remains open. Confirmed theme defects are in scope for repair;
+acceptance pass. Publication and dispatch were authorized on 2026-12-08; PR #32
+publishes this mode on `test/product-acceptance`. The production item remains
+open. Confirmed theme defects are in scope for repair;
 plugin-owned failures remain unresolved unless explicitly accepted. No diagnostic
 exception is widened. This is not a new accessibility audit, cross-browser
 certification, gallery/load test, or checkout/payment acceptance.
+
+Initial run 48053590179 at 1313992 failed on both versions because the harness
+assumed the block attribute's 12-product page size. The inherited WooCommerce
+catalog query actually returned 16 products, using its configured rows/columns.
+Commit 823afa3 reads that native configuration without changing theme behavior.
+Run 48054264775 then passed all catalog sorting, pagination, product search, and
+simple-stock scenario groups at 1280px before failing the variation add-to-cart
+notice assertion. Retained 11.3.1 evidence shows a successful three-item cart
+addition and visible block notice, while the assertion selected only classic
+notices. Commit 3be460e recognizes both native notice forms, preserving message
+requirements and unchanged diagnostic rules. Run 48054926405 screens that
+correction; its final acceptance is pending. Later scenarios and the 390px pass
+are not established by either failed run. Both required PR Automated Checks
+passed on 3be460e. Local remains untouched; PR #32 is not merged.
 
 ### Commerce Lifecycle And Routing Screening
 
