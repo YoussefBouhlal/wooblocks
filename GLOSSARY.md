@@ -76,6 +76,22 @@ _Avoid_: Demo collection
 A named grouping of products used for browsing the catalog.
 _Avoid_: Page, editorial section
 
+**Product search**:
+A search limited to the store's products, distinct from general site-content search.
+_Avoid_: General search
+
+**Catalog pagination**:
+Navigation between successive pages of product listings, retaining the chosen product search and sorting.
+_Avoid_: Content pagination, discussion pagination
+
+**Product review**:
+A customer's feedback and optional rating about a product, distinct from comments on a blog post.
+_Avoid_: Post discussion
+
+**Verified purchaser**:
+A customer whose purchase record establishes that they bought the product being reviewed, distinct from merely having a customer account.
+_Avoid_: Registered customer, payment confirmation
+
 **Store page**:
 A page assigned to the Shop, Cart, Checkout, or My account role in the store, distinct from its title, address, or visual layout.
 _Avoid_: Commerce page template, product category
