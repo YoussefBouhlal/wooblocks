@@ -164,6 +164,12 @@ async function main() {
 				}
 			}
 			const purchase = page.locator( 'main .single_add_to_cart_button' );
+			const successNotice = page.locator(
+				'.woocommerce-message, .wc-block-components-notice-banner.is-success'
+			);
+			const errorNotice = page.locator(
+				'.woocommerce-error, .wc-block-components-notice-banner.is-error'
+			);
 			async function reviews( url ) {
 				await visit( url );
 				await page.locator( '.reviews_tab a' ).click();
@@ -279,16 +285,16 @@ async function main() {
 				);
 				await variationQuantity.fill( '3' );
 				await purchase.click();
-				await expect(
-					page.locator( '.woocommerce-message' )
-				).toContainText( /added to your cart/i );
+				await expect( successNotice ).toContainText(
+					/added to your cart/i
+				);
 				await variation.selectOption( 'Available' );
 				await expect( purchase ).not.toHaveClass( /disabled/ );
 				await variationQuantity.fill( '1' );
 				await purchase.click();
-				await expect(
-					page.locator( '.woocommerce-error' )
-				).toContainText( /stock|cannot add/i );
+				await expect( errorNotice ).toContainText(
+					/stock|cannot add/i
+				);
 				await variation.selectOption( 'Sold out' );
 				await expect( purchase ).toHaveClass(
 					/wc-variation-is-unavailable/
@@ -310,14 +316,14 @@ async function main() {
 				);
 				await quantity.fill( '3' );
 				await purchase.click();
-				await expect(
-					page.locator( '.woocommerce-message' )
-				).toContainText( /added to your cart/i );
+				await expect( successNotice ).toContainText(
+					/added to your cart/i
+				);
 				await quantity.fill( '1' );
 				await purchase.click();
-				await expect(
-					page.locator( '.woocommerce-error' )
-				).toContainText( /stock|cannot add/i );
+				await expect( errorNotice ).toContainText(
+					/stock|cannot add/i
+				);
 				passed( 'quantity-limits' );
 				await visit( fixtures.cases.backorder );
 				await expect(
@@ -325,9 +331,9 @@ async function main() {
 				).toContainText( /backorder/i );
 				await expect( purchase ).toBeEnabled();
 				await purchase.click();
-				await expect(
-					page.locator( '.woocommerce-message' )
-				).toContainText( /added to your cart/i );
+				await expect( successNotice ).toContainText(
+					/added to your cart/i
+				);
 				await visit( fixtures.variable );
 				await variation.selectOption( 'Backorder' );
 				await expect( purchase ).toBeEnabled();
@@ -336,9 +342,9 @@ async function main() {
 					page.locator( '.woocommerce-variation-availability' )
 				).toContainText( /backorder/i );
 				await purchase.click();
-				await expect(
-					page.locator( '.woocommerce-message' )
-				).toContainText( /added to your cart/i );
+				await expect( successNotice ).toContainText(
+					/added to your cart/i
+				);
 				passed( 'backorders' );
 				await reviews( fixtures.simple );
 				await expect(
