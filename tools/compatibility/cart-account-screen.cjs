@@ -389,10 +389,12 @@ async function main() {
 				passed( 'flat-shipping' );
 				await visit( fixtures.cart );
 				await quantity( 2 );
+				await visit( fixtures.checkout );
 				await page
 					.getByRole( 'radio', { name: /Acceptance free shipping/i } )
 					.check();
 				await totals( 22000, 2000, 0 );
+				await visit( fixtures.cart );
 				await page.reload();
 				await totals( 22000, 2000, 0 );
 				passed( 'free-shipping' );
