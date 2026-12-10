@@ -5,6 +5,9 @@ const { test } = require( 'node:test' );
 const {
 	widths,
 	scenarios,
+	endpoints,
+	dashboardIssue,
+	assessAccountNavigation,
 	assessCartAccountAcceptance,
 } = require( './cart-account-acceptance.cjs' );
 
@@ -18,8 +21,136 @@ function fixture( version = '11.0.0' ) {
 		),
 		persistedAccounts: [ ...widths ],
 		ordersCreated: 0,
+		platform: {
+			woocommerce: version,
+			wordpress: '7.1.5',
+			php: '8.3.37',
+			permalink: '',
+			account: 'http://127.0.0.1:8088/?page_id=8',
+		},
+		navigation: widths.flatMap( ( width ) =>
+			endpoints.map( ( endpoint ) => ( {
+				width,
+				endpoint,
+				url:
+					'http://127.0.0.1:8088/?page_id=8' +
+					( endpoint === 'dashboard' ? '' : `&${ endpoint }` ),
+				link:
+					'http://127.0.0.1:8088/?page_id=8' +
+					( endpoint === 'dashboard' ? '' : `&${ endpoint }` ),
+				menuClass: `woocommerce-MyAccount-navigation-link woocommerce-MyAccount-navigation-link--${ endpoint }${ endpoint === 'dashboard' ? '' : ' is-active' }`,
+			} ) )
+		),
+		knownIssues: widths.map( ( width ) => ( {
+			id: dashboardIssue,
+			width,
+		} ) ),
+		status: 'pass with known issue',
 	};
 }
+
+test( 'dashboard issue accepts only the exact approved platform and observation', () => {
+	const baseline = fixture();
+	const entry = baseline.navigation[ 0 ];
+	assert.deepEqual( assessAccountNavigation( baseline.platform, entry ), {
+		id: dashboardIssue,
+		width: 1280,
+	} );
+	for ( const change of [
+		{ woocommerce: '10.0.0' },
+		{ wordpress: '7.1.6' },
+		{ php: '8.4.0' },
+		{ php: '8.3' },
+		{ permalink: '/%postname%/' },
+		{ account: 'https://example.test/?page_id=8' },
+	] ) {
+		assert.throws( () =>
+			assessAccountNavigation(
+				{ ...baseline.platform, ...change },
+				entry
+			)
+		);
+	}
+	for ( const change of [
+		{ width: 800 },
+		{ endpoint: 'unknown' },
+		{ url: baseline.platform.account + '&orders' },
+		{ link: '/wrong' },
+		{ menuClass: '' },
+		{ menuClass: entry.menuClass + ' unexpected' },
+	] ) {
+		assert.throws( () =>
+			assessAccountNavigation( baseline.platform, {
+				...entry,
+				...change,
+			} )
+		);
+	}
+	for ( const endpoint of endpoints.filter(
+		( value ) => value !== 'dashboard'
+	) ) {
+		const observation = baseline.navigation.find(
+			( value ) => value.endpoint === endpoint
+		);
+		assert.throws( () =>
+			assessAccountNavigation( baseline.platform, {
+				...observation,
+				menuClass: observation.menuClass.replace( ' is-active', '' ),
+			} )
+		);
+	}
+} );
+
+test( 'gate rejects missing, duplicate, altered or falsely clean navigation evidence', () => {
+	for ( const mutate of [
+		( evidence ) => {
+			evidence.navigation.pop();
+		},
+		( evidence ) => {
+			evidence.navigation.push( evidence.navigation[ 0 ] );
+		},
+		( evidence ) => {
+			evidence.navigation[ 0 ].url = 'http://127.0.0.1:8088/?page_id=9';
+		},
+		( evidence ) => {
+			evidence.platform.woocommerce = '11.3.1';
+		},
+		( evidence ) => {
+			evidence.knownIssues.pop();
+		},
+		( evidence ) => {
+			evidence.knownIssues.push( evidence.knownIssues[ 0 ] );
+		},
+		( evidence ) => {
+			evidence.knownIssues[ 0 ].id = 'unapproved';
+		},
+		( evidence ) => {
+			evidence.status = 'pass';
+		},
+	] ) {
+		const evidence = fixture();
+		mutate( evidence );
+		assert.throws( () =>
+			assessCartAccountAcceptance( evidence, '11.0.0' )
+		);
+	}
+} );
+
+test( 'a fixed dashboard requires clean reporting rather than a stale known issue', () => {
+	const evidence = fixture();
+	for ( const entry of evidence.navigation.filter(
+		( value ) => value.endpoint === 'dashboard'
+	) ) {
+		entry.menuClass += ' is-active';
+	}
+	assert.throws( () => assessCartAccountAcceptance( evidence, '11.0.0' ) );
+	evidence.knownIssues = [];
+	evidence.status = 'pass';
+	assert.equal(
+		assessCartAccountAcceptance( evidence, '11.0.0' ).status,
+		'pass'
+	);
+} );
 
 test( 'fixture guards reject unsafe environments, versions, phases and initialization before mutations', () => {
 	const environment = {

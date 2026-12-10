@@ -126,6 +126,13 @@ if ( 'prepare' === $wooblocks_phase ) {
 		wp_json_encode(
 			array(
 				'woocommerce' => WC_VERSION,
+				'platform'    => array(
+					'woocommerce' => WC_VERSION,
+					'wordpress'   => get_bloginfo( 'version' ),
+					'php'         => PHP_VERSION,
+					'permalink'   => get_option( 'permalink_structure' ),
+					'account'     => wc_get_page_permalink( 'myaccount' ),
+				),
 				'productId'   => $wooblocks_product->get_id(),
 				'product'     => get_permalink( $wooblocks_product->get_id() ),
 				'cart'        => wc_get_cart_url(),
