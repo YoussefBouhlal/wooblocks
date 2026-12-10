@@ -405,6 +405,27 @@ Repeat run 48581868110 at documentation-only successor bb772a4 uses the same
 implementation and unchanged strict PHP policy to check reproducibility; its
 outcome is pending. No theme runtime workaround or Local mutation was made.
 
+Repeat run 48581868110 screened bb772a415313a5c612797a72ba3b55eb15120f0e
+and passed both complete workflows. Downloaded artifacts independently validate
+all 30 cart/account groups per version, both persisted customer records, unchanged
+orders and zero browser errors. Each cart/account result explicitly reports
+pass with known issue, with exactly the two approved dashboard observations.
+Default storefront (seven steps), editor and fresh-install checks pass. Each
+PHP diagnostic result contains only its existing approved version-specific setup
+notice and zero unexpected entries. The prior WP-CLI Symfony deprecations did
+not recur in this run; the earlier failed result remains retained and is not
+reclassified or suppressed. This repeat does not establish their original cause
+or guarantee they cannot recur.
+
+The production item is complete for the agreed sampled scope, not a clean
+upstream pass or exhaustive acceptance across store rules, browsers, languages
+or platform combinations. Order placement/payment outcomes remain separate.
+Evidence is downloaded under ignored `.cache/cart-account-evidence-48581868110`
+and retained in Actions for 14 days. All 37 cart/account and neighboring product
+boundary tests pass locally; implementation lint/PHP standards pass. PR #33
+remains unmerged, Local is untouched, and earlier pending statements are
+superseded by this scoped completion.
+
 ### Product Acceptance Screening
 
 Scope approved on 2026-12-08: the manual WooCommerce workflow has a separate
