@@ -241,13 +241,198 @@ separate production-checklist tasks. The selected minimum is WooCommerce 11.0.0,
 as documented in the support policy above; broader acceptance at that floor and
 verification of advertised platform combinations remain release requirements.
 
+### Cart And Account Acceptance Screening
+
+Scope approved on 2026-12-10: select the manual workflow's `cart_account: true`
+with both `products` and `lifecycle` false. This mode screens WooCommerce 11.0.0
+and 11.3.1 on WordPress 7.1.5 / PHP 8.3, commerce-first/plain permalinks,
+Chromium at 1280px and 390px. It ignores the single-version input. Selecting
+more than one optional mode fails before installation. Local remains untouched.
+
+Guarded disposable fixtures create a physical USD 100 product, fixed USD 5 and
+10% coupons, expired/minimum-spend coupons, USD 10 non-taxable flat shipping,
+free shipping at USD 200, and NY/CA tax rates of 10%/20%. Alaska has no shipping
+rate. These artificial rules test behavior, not legal tax correctness. Inclusive
+mode changes the base product price to USD 110 and uses inclusive display;
+exclusive mode uses USD 100 and exclusive display. Both represent a USD 100
+net price at the base NY rate. Native non-base tax adjustment remains enabled
+by WooCommerce's default behavior. Each viewport has a separate customer.
+
+UI journeys cover quantity changes, reload persistence, removal and empty-cart/
+checkout recovery; coupon application/removal and invalid/expired/minimum-spend
+errors; flat/free shipping selection and no-rate recovery; cart/checkout totals
+under both tax modes; address-driven NY/CA recalculation; and stock loss after
+cart addition followed by removal and recovery. Independent Store API reads
+assert exact USD minor-unit totals, discounts, taxes, shipping, and quantities.
+Store API mutations are limited to initial guest-address setup; the tested
+shopping changes use native UI controls. No order or payment is submitted.
+
+Account checks include dashboard, empty orders/downloads, address and profile
+endpoints, active navigation, successful profile/billing/shipping saves after
+reload, and required-field errors associated with the relevant fields. Rejected
+submissions also change another field to detect partial saves. CLI assertions
+verify both complete customer records afterward and unchanged order IDs. Logout
+and signed-out access protection are required. This is representative required-
+field validation, not exhaustive format validation: the installed WooCommerce
+invalid-postcode-format notice has no field ID, unlike its required-field
+notice. Password changes/reset-email delivery, payment-method management,
+populated orders, completed orders/payment outcomes, additional shipping/tax/
+coupon rules, manual screen readers, and other browsers/platforms are excluded.
+
+The final always-run gate requires all 15 scenario groups at both widths,
+persisted account evidence, unchanged orders, and no unexpected browser errors.
+Only native HTTP 400/409 resource-error messages on the exact expected Store
+API route during coupon/stock rejection may be ignored; visible rejection and
+unchanged/recovered state remain required. JavaScript exceptions and all other
+console errors fail. PHP diagnostics and existing known-issue rules are unchanged.
+Fixtures, results, per-width traces and failure screenshots join the existing
+sensitive disposable artifacts with 14-day retention. Default storefront/editor
+screening still runs afterward.
+
+Local checks: `node --test tools/compatibility/cart-account-acceptance.test.cjs`,
+scoped ESLint, PHP syntax/WordPress standards, and workflow syntax/structure.
+These are harness checks, not browser acceptance. Publication and fresh CI
+dispatch require separate authorization; the production checklist remains open.
+On 2026-12-10, all 18 cart/account boundary/guard tests and 16 neighboring
+product tests passed locally, alongside scoped ESLint, PHP syntax/WordPress
+standards, workflow YAML/wiring and shell syntax, and file-integrity/whitespace
+checks. No browser journey or fresh compatibility workflow was run. The editor
+does not resolve WP_CLI types in the new CLI-only fixture; executable syntax and
+standards checks pass without loading the Local installation.
+
+Publication and fresh CI screening were subsequently authorized on 2026-12-10.
+PR #33 publishes this mode on `test/cart-account-acceptance`. Initial run
+48569239621 screens commit c6daa82992213ea004bdfd84c3e684b93dafb156;
+both versions passed quantity persistence, then stopped on an assertion matching
+two loading-skeleton cart rows. Commit 9cee857 waits for a single hydrated row.
+Run 48569969350 passed cart/empty/coupon groups, then exposed duplicated shipping
+label text; d025613 targets the native radio control. Run 48570699221 passed
+flat shipping but showed that the shipped cart only summarizes the selected
+rate. Commit 216056e selects free shipping through checkout and checks its cart
+persistence instead. No theme runtime behavior was changed.
+
+Latest run 48571700815 at 216056e passed the first six desktop scenario groups
+on both versions: cart updates, empty-cart recovery, coupons, coupon rejection,
+flat shipping, and free-shipping selection/persistence. Both then stopped when
+the next address change tried to fill hidden fields: the retained screenshot
+shows WooCommerce's populated-address summary and its Edit button. The runner
+does not reopen that form. Three runner corrections have been attempted;
+further correction is paused for user direction. Later desktop scenarios,
+account persistence, all mobile scenarios, and default/editor journeys are not
+established by this run. No browser errors were captured before the failure.
+Both required Automated Checks passed on 216056e. PHP diagnostics report pass
+with known issue, one existing version-specific setup notice and zero unexpected
+entries for each version; the subsequent editor-evidence gate cannot pass
+because the browser abort prevented editor screening. No exception was widened.
+Evidence is downloaded under ignored `.cache/cart-account-evidence-48571700815`
+and retained in Actions for 14 days. Acceptance remains incomplete, the PR is
+unmerged, and Local is untouched.
+
+Continuation was authorized on 2026-12-10. Commit 7d1d0c8 opens the native
+Edit shipping address control when checkout shows a populated-address summary.
+Run 48573259096 verifies the correction on both approved versions: all 11
+desktop cart/shipping/tax/stock scenario groups passed with no captured browser
+errors. Both jobs then stopped at the dashboard active-navigation assertion:
+the correct plain-permalink account URL loads, but its dashboard menu item lacks
+is-active. The installed native wc_is_current_account_menu_item() reproduces
+inactive for a page_id=8 query in memory, and active for its page/empty-query
+cases. This supports a native plain-permalink limitation; the live query state
+and a default-theme control have not been captured, so complete live ownership
+attribution remains open. No assertion was relaxed or theme workaround added.
+Account persistence and every mobile scenario remain unproven; default/editor
+screening was not reached. Both required Automated Checks pass on 7d1d0c8.
+Each PHP diagnostic result retains exactly the existing approved setup notice
+and zero unexpected entries. Artifacts are downloaded under ignored
+`.cache/cart-account-evidence-48573259096`, with 14-day Actions retention.
+Acceptance remains incomplete and the PR is unmerged; Local is untouched.
+
+Ownership investigation continued on 2026-12-10. Diagnostic run 48576201662 at
+2eb49bf captured the actual authenticated dashboard query state under WooBlocks
+and pinned Twenty Twenty-Five 1.0, using the same disposable customer session.
+For both WooCommerce 11.0.0 and 11.3.1 on the fixed WordPress/PHP platform,
+both themes rendered the correct account/dashboard URL `/?page_id=8`, exposed
+only `page_id: "8"` in the live WordPress query, and received false from native
+wc_is_current_account_menu_item('dashboard'). Both menu items lacked is-active.
+Together with the native-function reproduction, this attributes the missing
+dashboard active state to WooCommerce's plain-permalink handling in this tested
+combination, not WooBlocks. This does not certify other versions or permalinks.
+
+All 11 desktop cart/shipping/tax/stock groups passed again before the unchanged
+dashboard assertion failed. No browser errors were captured. Both required
+Automated Checks passed on the diagnostic commit. PHP diagnostics retained
+only the approved setup notices, zero unexpected entries. The comparison was
+diagnostic, not a complete default-theme acceptance run. Evidence is downloaded
+under ignored `.cache/dashboard-evidence-48576201662`; Actions retains it for
+14 days. The temporary probe, default-theme installation and theme-switching
+controls were removed afterward; workflow and runner exactly match be7961e.
+All 18 boundary/guard tests, scoped ESLint and whitespace checks pass after
+cleanup. No dashboard exception, assertion relaxation, or theme workaround is
+approved or implemented. The acceptance item remains open pending a decision
+on this plugin-owned defect; account persistence and mobile checks remain
+unproven. Local remains untouched and PR #33 is unmerged.
+
+The user subsequently approved bounded known-issue handling on 2026-12-10.
+Commit 5af61d6 accepts only the observed missing dashboard is-active class on
+WooCommerce 11.0.0/11.3.1, WordPress 7.1.5, PHP 8.3.x and plain permalinks.
+The gate requires the exact native base menu classes, matching dashboard link
+and current URL on the fixture account page at the disposable loopback origin,
+and complete ordered navigation evidence for both widths. Other endpoint menu
+items must retain their exact active classes. Unknown classes, changed routes,
+wrong platforms, missing/duplicate observations or known-issue records, and
+falsely clean status fail. The issue identifier is
+`wc-plain-dashboard-active-state`, recorded once per affected viewport;
+successful evidence explicitly says pass with known issue. A dashboard that
+correctly becomes active requires clean reporting rather than a stale issue.
+No theme runtime workaround or PHP diagnostic exception is added.
+All 21 boundary/guard tests, scoped ESLint, PHP syntax/WordPress standards and
+whitespace checks pass locally. Fresh run 48578886532 tests this implementation;
+its acceptance outcome is pending. Earlier statements that no dashboard
+exception was approved describe the investigation before this decision.
+
+Run 48578886532 at 5af61d6 completed all 30 cart/account scenario groups per
+version on WordPress 7.1.5 / PHP 8.3.37. Downloaded evidence independently
+validates both saved customer records, unchanged order IDs, complete navigation,
+zero browser errors, and exactly one approved dashboard issue per viewport.
+Default storefront (seven steps), editor and fresh-install browser evidence also
+passed on both versions. The 11.3.1 job passed overall with its existing setup
+notice. The 11.0.0 job failed only PHP diagnostics: 14 unexpected return-type
+deprecations originated in Symfony Finder bundled inside the runner's WP-CLI
+PHAR, in addition to its accepted setup notice. These entries are not suppressed
+or accepted; the overall run remains failed. This records scoped browser success,
+not a clean workflow pass. Evidence is downloaded under ignored
+`.cache/cart-account-evidence-final-48578886532` with 14-day Actions retention.
+Repeat run 48581868110 at documentation-only successor bb772a4 uses the same
+implementation and unchanged strict PHP policy to check reproducibility; its
+outcome is pending. No theme runtime workaround or Local mutation was made.
+
+Repeat run 48581868110 screened bb772a415313a5c612797a72ba3b55eb15120f0e
+and passed both complete workflows. Downloaded artifacts independently validate
+all 30 cart/account groups per version, both persisted customer records, unchanged
+orders and zero browser errors. Each cart/account result explicitly reports
+pass with known issue, with exactly the two approved dashboard observations.
+Default storefront (seven steps), editor and fresh-install checks pass. Each
+PHP diagnostic result contains only its existing approved version-specific setup
+notice and zero unexpected entries. The prior WP-CLI Symfony deprecations did
+not recur in this run; the earlier failed result remains retained and is not
+reclassified or suppressed. This repeat does not establish their original cause
+or guarantee they cannot recur.
+
+The production item is complete for the agreed sampled scope, not a clean
+upstream pass or exhaustive acceptance across store rules, browsers, languages
+or platform combinations. Order placement/payment outcomes remain separate.
+Evidence is downloaded under ignored `.cache/cart-account-evidence-48581868110`
+and retained in Actions for 14 days. All 37 cart/account and neighboring product
+boundary tests pass locally; implementation lint/PHP standards pass. PR #33
+remains unmerged, Local is untouched, and earlier pending statements are
+superseded by this scoped completion.
+
 ### Product Acceptance Screening
 
 Scope approved on 2026-12-08: the manual WooCommerce workflow has a separate
 opt-in `products` input. Select `products: true` and `lifecycle: false` to screen
 both WooCommerce 11.0.0 and 11.3.1 on WordPress 7.1.5 / PHP 8.3, using the
 commerce-first/plain-permalink configuration and Chromium at 1280px and 390px.
-The single-version input is ignored in this mode. Selecting both optional modes
+The single-version input is ignored in this mode. Selecting multiple optional modes
 fails before installation; this task does not expand the lifecycle matrix.
 
 After the untouched-default checkpoint and base fixtures, guarded CI-only
