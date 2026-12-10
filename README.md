@@ -371,6 +371,24 @@ approved or implemented. The acceptance item remains open pending a decision
 on this plugin-owned defect; account persistence and mobile checks remain
 unproven. Local remains untouched and PR #33 is unmerged.
 
+The user subsequently approved bounded known-issue handling on 2026-12-10.
+Commit 5af61d6 accepts only the observed missing dashboard is-active class on
+WooCommerce 11.0.0/11.3.1, WordPress 7.1.5, PHP 8.3.x and plain permalinks.
+The gate requires the exact native base menu classes, matching dashboard link
+and current URL on the fixture account page at the disposable loopback origin,
+and complete ordered navigation evidence for both widths. Other endpoint menu
+items must retain their exact active classes. Unknown classes, changed routes,
+wrong platforms, missing/duplicate observations or known-issue records, and
+falsely clean status fail. The issue identifier is
+`wc-plain-dashboard-active-state`, recorded once per affected viewport;
+successful evidence explicitly says pass with known issue. A dashboard that
+correctly becomes active requires clean reporting rather than a stale issue.
+No theme runtime workaround or PHP diagnostic exception is added.
+All 21 boundary/guard tests, scoped ESLint, PHP syntax/WordPress standards and
+whitespace checks pass locally. Fresh run 48578886532 tests this implementation;
+its acceptance outcome is pending. Earlier statements that no dashboard
+exception was approved describe the investigation before this decision.
+
 ### Product Acceptance Screening
 
 Scope approved on 2026-12-08: the manual WooCommerce workflow has a separate
