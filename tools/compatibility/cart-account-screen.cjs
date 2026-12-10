@@ -381,10 +381,10 @@ async function main() {
 				passed( 'coupon-errors' );
 				await shippingAddress( 'NY', 'New York', '10001' );
 				await expect(
-					page.getByText( 'Acceptance flat shipping', {
-						exact: true,
+					page.getByRole( 'radio', {
+						name: /Acceptance flat shipping/i,
 					} )
-				).toBeVisible();
+				).toBeEnabled();
 				await totals( 12000, 1000, 1000 );
 				passed( 'flat-shipping' );
 				await visit( fixtures.cart );
@@ -412,10 +412,10 @@ async function main() {
 				);
 				await shippingAddress( 'NY', 'New York', '10001' );
 				await expect(
-					page.getByText( 'Acceptance flat shipping', {
-						exact: true,
+					page.getByRole( 'radio', {
+						name: /Acceptance flat shipping/i,
 					} )
-				).toBeVisible();
+				).toBeEnabled();
 				passed( 'no-shipping' );
 				await visit( fixtures.cart );
 				await quantity( 1 );
