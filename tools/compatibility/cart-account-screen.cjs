@@ -209,6 +209,21 @@ async function main() {
 			}
 			async function shippingAddress( state, city, postcode ) {
 				await visit( fixtures.checkout );
+				const firstName = page.locator( '#shipping-first_name' );
+				const editAddress = page.getByRole( 'button', {
+					name: 'Edit shipping address',
+					exact: true,
+				} );
+				await expect
+					.poll(
+						async () =>
+							( await firstName.isVisible() ) ||
+							( await editAddress.isVisible() )
+					)
+					.toBe( true );
+				if ( await editAddress.isVisible() ) {
+					await editAddress.click();
+				}
 				await expect(
 					page.locator( '#shipping-first_name' )
 				).toBeVisible();
