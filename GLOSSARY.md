@@ -104,6 +104,18 @@ _Avoid_: Order
 A compact view of the current cart that opens without leaving the current page.
 _Avoid_: Checkout
 
+**Coupon**:
+A code-based discount applied to the cart under the store's commercial rules, distinct from promotional claims in an editorial section.
+_Avoid_: Editorial promotion, sale banner
+
+**Shipping rate**:
+A delivery option and its cost available for the cart's delivery address, distinct from product prices and sales tax.
+_Avoid_: Tax rate, promotional delivery claim
+
+**Tax-inclusive price**:
+A product price that already contains applicable sales tax, distinct from a price to which tax is added.
+_Avoid_: Tax-free price, additional tax
+
 **Checkout**:
 The step where a customer supplies delivery and payment information and places an order.
 _Avoid_: Cart

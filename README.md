@@ -241,13 +241,72 @@ separate production-checklist tasks. The selected minimum is WooCommerce 11.0.0,
 as documented in the support policy above; broader acceptance at that floor and
 verification of advertised platform combinations remain release requirements.
 
+### Cart And Account Acceptance Screening
+
+Scope approved on 2026-12-10: select the manual workflow's `cart_account: true`
+with both `products` and `lifecycle` false. This mode screens WooCommerce 11.0.0
+and 11.3.1 on WordPress 7.1.5 / PHP 8.3, commerce-first/plain permalinks,
+Chromium at 1280px and 390px. It ignores the single-version input. Selecting
+more than one optional mode fails before installation. Local remains untouched.
+
+Guarded disposable fixtures create a physical USD 100 product, fixed USD 5 and
+10% coupons, expired/minimum-spend coupons, USD 10 non-taxable flat shipping,
+free shipping at USD 200, and NY/CA tax rates of 10%/20%. Alaska has no shipping
+rate. These artificial rules test behavior, not legal tax correctness. Inclusive
+mode changes the base product price to USD 110 and uses inclusive display;
+exclusive mode uses USD 100 and exclusive display. Both represent a USD 100
+net price at the base NY rate. Native non-base tax adjustment remains enabled
+by WooCommerce's default behavior. Each viewport has a separate customer.
+
+UI journeys cover quantity changes, reload persistence, removal and empty-cart/
+checkout recovery; coupon application/removal and invalid/expired/minimum-spend
+errors; flat/free shipping selection and no-rate recovery; cart/checkout totals
+under both tax modes; address-driven NY/CA recalculation; and stock loss after
+cart addition followed by removal and recovery. Independent Store API reads
+assert exact USD minor-unit totals, discounts, taxes, shipping, and quantities.
+Store API mutations are limited to initial guest-address setup; the tested
+shopping changes use native UI controls. No order or payment is submitted.
+
+Account checks include dashboard, empty orders/downloads, address and profile
+endpoints, active navigation, successful profile/billing/shipping saves after
+reload, and required-field errors associated with the relevant fields. Rejected
+submissions also change another field to detect partial saves. CLI assertions
+verify both complete customer records afterward and unchanged order IDs. Logout
+and signed-out access protection are required. This is representative required-
+field validation, not exhaustive format validation: the installed WooCommerce
+invalid-postcode-format notice has no field ID, unlike its required-field
+notice. Password changes/reset-email delivery, payment-method management,
+populated orders, completed orders/payment outcomes, additional shipping/tax/
+coupon rules, manual screen readers, and other browsers/platforms are excluded.
+
+The final always-run gate requires all 15 scenario groups at both widths,
+persisted account evidence, unchanged orders, and no unexpected browser errors.
+Only native HTTP 400/409 resource-error messages on the exact expected Store
+API route during coupon/stock rejection may be ignored; visible rejection and
+unchanged/recovered state remain required. JavaScript exceptions and all other
+console errors fail. PHP diagnostics and existing known-issue rules are unchanged.
+Fixtures, results, per-width traces and failure screenshots join the existing
+sensitive disposable artifacts with 14-day retention. Default storefront/editor
+screening still runs afterward.
+
+Local checks: `node --test tools/compatibility/cart-account-acceptance.test.cjs`,
+scoped ESLint, PHP syntax/WordPress standards, and workflow syntax/structure.
+These are harness checks, not browser acceptance. Publication and fresh CI
+dispatch require separate authorization; the production checklist remains open.
+On 2026-12-10, all 18 cart/account boundary/guard tests and 16 neighboring
+product tests passed locally, alongside scoped ESLint, PHP syntax/WordPress
+standards, workflow YAML/wiring and shell syntax, and file-integrity/whitespace
+checks. No browser journey or fresh compatibility workflow was run. The editor
+does not resolve WP_CLI types in the new CLI-only fixture; executable syntax and
+standards checks pass without loading the Local installation.
+
 ### Product Acceptance Screening
 
 Scope approved on 2026-12-08: the manual WooCommerce workflow has a separate
 opt-in `products` input. Select `products: true` and `lifecycle: false` to screen
 both WooCommerce 11.0.0 and 11.3.1 on WordPress 7.1.5 / PHP 8.3, using the
 commerce-first/plain-permalink configuration and Chromium at 1280px and 390px.
-The single-version input is ignored in this mode. Selecting both optional modes
+The single-version input is ignored in this mode. Selecting multiple optional modes
 fails before installation; this task does not expand the lifecycle matrix.
 
 After the untouched-default checkpoint and base fixtures, guarded CI-only
