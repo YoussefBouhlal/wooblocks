@@ -303,7 +303,30 @@ standards checks pass without loading the Local installation.
 Publication and fresh CI screening were subsequently authorized on 2026-12-10.
 PR #33 publishes this mode on `test/cart-account-acceptance`. Initial run
 48569239621 screens commit c6daa82992213ea004bdfd84c3e684b93dafb156;
-its outcome remains pending. No acceptance or merge is claimed.
+both versions passed quantity persistence, then stopped on an assertion matching
+two loading-skeleton cart rows. Commit 9cee857 waits for a single hydrated row.
+Run 48569969350 passed cart/empty/coupon groups, then exposed duplicated shipping
+label text; d025613 targets the native radio control. Run 48570699221 passed
+flat shipping but showed that the shipped cart only summarizes the selected
+rate. Commit 216056e selects free shipping through checkout and checks its cart
+persistence instead. No theme runtime behavior was changed.
+
+Latest run 48571700815 at 216056e passed the first six desktop scenario groups
+on both versions: cart updates, empty-cart recovery, coupons, coupon rejection,
+flat shipping, and free-shipping selection/persistence. Both then stopped when
+the next address change tried to fill hidden fields: the retained screenshot
+shows WooCommerce's populated-address summary and its Edit button. The runner
+does not reopen that form. Three runner corrections have been attempted;
+further correction is paused for user direction. Later desktop scenarios,
+account persistence, all mobile scenarios, and default/editor journeys are not
+established by this run. No browser errors were captured before the failure.
+Both required Automated Checks passed on 216056e. PHP diagnostics report pass
+with known issue, one existing version-specific setup notice and zero unexpected
+entries for each version; the subsequent editor-evidence gate cannot pass
+because the browser abort prevented editor screening. No exception was widened.
+Evidence is downloaded under ignored `.cache/cart-account-evidence-48571700815`
+and retained in Actions for 14 days. Acceptance remains incomplete, the PR is
+unmerged, and Local is untouched.
 
 ### Product Acceptance Screening
 
