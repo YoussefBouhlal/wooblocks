@@ -121,7 +121,7 @@ jobs:
           set -euo pipefail
           wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/server.log" 2>&1 &
           server_pid=$!
-          trap 'kill "$server_pid" || true' EXIT
+          trap 'kill "$server_pid" || true; rm -f "$SCREEN_SITE/wp-content/mu-plugins/wooblocks-dashboard-probe.php"' EXIT
           node tools/compatibility/fresh-install.cjs
           wp eval-file tools/compatibility/seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json"
           if [[ "$SCREEN_LIFECYCLE" == true ]]; then
@@ -136,6 +136,9 @@ jobs:
           if [[ "$SCREEN_CART_ACCOUNT" == true ]]; then
             node --test tools/compatibility/cart-account-acceptance.test.cjs
             SCREEN_CART_ACCOUNT_PHASE=prepare wp eval-file tools/compatibility/cart-account-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/cart-account-fixtures.json"
+            wp theme install twentytwentyfive --version=1.0 --path="$SCREEN_SITE"
+            mkdir -p "$SCREEN_SITE/wp-content/mu-plugins"
+            cp tools/compatibility/dashboard-probe.php "$SCREEN_SITE/wp-content/mu-plugins/wooblocks-dashboard-probe.php"
             node tools/compatibility/cart-account-screen.cjs
           fi
           wp eval-file tools/compatibility/editor-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/editor-fixtures.json"

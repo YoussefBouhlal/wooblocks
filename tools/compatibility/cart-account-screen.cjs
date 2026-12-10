@@ -488,6 +488,65 @@ async function main() {
 				await page
 					.getByRole( 'button', { name: 'Log in', exact: true } )
 					.click();
+				if ( width === 1280 ) {
+					const controls = [];
+					function activate( theme ) {
+						const result = spawnSync(
+							'wp',
+							[
+								'theme',
+								'activate',
+								theme,
+								`--path=${ process.env.SCREEN_SITE }`,
+							],
+							{ encoding: 'utf8' }
+						);
+						assert.equal(
+							result.status,
+							0,
+							result.stdout + result.stderr
+						);
+					}
+					try {
+						for ( const theme of [
+							'wooblocks',
+							'twentytwentyfive',
+						] ) {
+							activate( theme );
+							await visit( fixtures.account );
+							const link = page.locator(
+								'.woocommerce-MyAccount-navigation-link--dashboard a'
+							);
+							await link.click();
+							await expect( page ).toHaveURL(
+								fixtures.endpoints.dashboard
+							);
+							const state = JSON.parse(
+								await page
+									.locator( '#wooblocks-dashboard-probe' )
+									.textContent()
+							);
+							assert.equal( state.theme, theme );
+							controls.push( {
+								...state,
+								url: page.url(),
+								link: await link.getAttribute( 'href' ),
+								menuClass: await page
+									.locator(
+										'.woocommerce-MyAccount-navigation-link--dashboard'
+									)
+									.getAttribute( 'class' ),
+							} );
+						}
+					} finally {
+						writeFileSync(
+							join( output, 'dashboard-ownership.json' ),
+							JSON.stringify( controls, null, 2 ) + '\n'
+						);
+						activate( 'wooblocks' );
+						await visit( fixtures.account );
+					}
+				}
 				for ( const endpoint of [
 					'dashboard',
 					'orders',
