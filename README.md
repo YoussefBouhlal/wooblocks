@@ -328,6 +328,24 @@ Evidence is downloaded under ignored `.cache/cart-account-evidence-48571700815`
 and retained in Actions for 14 days. Acceptance remains incomplete, the PR is
 unmerged, and Local is untouched.
 
+Continuation was authorized on 2026-12-10. Commit 7d1d0c8 opens the native
+Edit shipping address control when checkout shows a populated-address summary.
+Run 48573259096 verifies the correction on both approved versions: all 11
+desktop cart/shipping/tax/stock scenario groups passed with no captured browser
+errors. Both jobs then stopped at the dashboard active-navigation assertion:
+the correct plain-permalink account URL loads, but its dashboard menu item lacks
+is-active. The installed native wc_is_current_account_menu_item() reproduces
+inactive for a page_id=8 query in memory, and active for its page/empty-query
+cases. This supports a native plain-permalink limitation; the live query state
+and a default-theme control have not been captured, so complete live ownership
+attribution remains open. No assertion was relaxed or theme workaround added.
+Account persistence and every mobile scenario remain unproven; default/editor
+screening was not reached. Both required Automated Checks pass on 7d1d0c8.
+Each PHP diagnostic result retains exactly the existing approved setup notice
+and zero unexpected entries. Artifacts are downloaded under ignored
+`.cache/cart-account-evidence-48573259096`, with 14-day Actions retention.
+Acceptance remains incomplete and the PR is unmerged; Local is untouched.
+
 ### Product Acceptance Screening
 
 Scope approved on 2026-12-08: the manual WooCommerce workflow has a separate
