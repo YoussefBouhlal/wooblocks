@@ -330,6 +330,9 @@ async function main() {
 				await visit( fixtures.cart );
 				await expect(
 					page.locator( '.wc-block-cart-items__row' )
+				).toHaveCount( 1 );
+				await expect(
+					page.locator( '.wc-block-cart-items__row' )
 				).toContainText( 'Acceptance physical item' );
 				passed( 'empty-cart' );
 				await totals( 12000, 1000, 1000 );
@@ -450,6 +453,9 @@ async function main() {
 				await visit( fixtures.product );
 				await page.locator( 'main .single_add_to_cart_button' ).click();
 				await visit( fixtures.cart );
+				await expect(
+					page.locator( '.wc-block-cart-items__row' )
+				).toHaveCount( 1 );
 				await expect(
 					page.locator( '.wc-block-cart-items__row' )
 				).toContainText( 'Acceptance physical item' );

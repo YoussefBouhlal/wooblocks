@@ -300,6 +300,11 @@ checks. No browser journey or fresh compatibility workflow was run. The editor
 does not resolve WP_CLI types in the new CLI-only fixture; executable syntax and
 standards checks pass without loading the Local installation.
 
+Publication and fresh CI screening were subsequently authorized on 2026-12-10.
+PR #33 publishes this mode on `test/cart-account-acceptance`. Initial run
+48569239621 screens commit c6daa82992213ea004bdfd84c3e684b93dafb156;
+its outcome remains pending. No acceptance or merge is claimed.
+
 ### Product Acceptance Screening
 
 Scope approved on 2026-12-08: the manual WooCommerce workflow has a separate
