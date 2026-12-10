@@ -389,6 +389,22 @@ whitespace checks pass locally. Fresh run 48578886532 tests this implementation;
 its acceptance outcome is pending. Earlier statements that no dashboard
 exception was approved describe the investigation before this decision.
 
+Run 48578886532 at 5af61d6 completed all 30 cart/account scenario groups per
+version on WordPress 7.1.5 / PHP 8.3.37. Downloaded evidence independently
+validates both saved customer records, unchanged order IDs, complete navigation,
+zero browser errors, and exactly one approved dashboard issue per viewport.
+Default storefront (seven steps), editor and fresh-install browser evidence also
+passed on both versions. The 11.3.1 job passed overall with its existing setup
+notice. The 11.0.0 job failed only PHP diagnostics: 14 unexpected return-type
+deprecations originated in Symfony Finder bundled inside the runner's WP-CLI
+PHAR, in addition to its accepted setup notice. These entries are not suppressed
+or accepted; the overall run remains failed. This records scoped browser success,
+not a clean workflow pass. Evidence is downloaded under ignored
+`.cache/cart-account-evidence-final-48578886532` with 14-day Actions retention.
+Repeat run 48581868110 at documentation-only successor bb772a4 uses the same
+implementation and unchanged strict PHP policy to check reproducibility; its
+outcome is pending. No theme runtime workaround or Local mutation was made.
+
 ### Product Acceptance Screening
 
 Scope approved on 2026-12-08: the manual WooCommerce workflow has a separate
