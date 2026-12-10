@@ -346,6 +346,31 @@ and zero unexpected entries. Artifacts are downloaded under ignored
 `.cache/cart-account-evidence-48573259096`, with 14-day Actions retention.
 Acceptance remains incomplete and the PR is unmerged; Local is untouched.
 
+Ownership investigation continued on 2026-12-10. Diagnostic run 48576201662 at
+2eb49bf captured the actual authenticated dashboard query state under WooBlocks
+and pinned Twenty Twenty-Five 1.0, using the same disposable customer session.
+For both WooCommerce 11.0.0 and 11.3.1 on the fixed WordPress/PHP platform,
+both themes rendered the correct account/dashboard URL `/?page_id=8`, exposed
+only `page_id: "8"` in the live WordPress query, and received false from native
+wc_is_current_account_menu_item('dashboard'). Both menu items lacked is-active.
+Together with the native-function reproduction, this attributes the missing
+dashboard active state to WooCommerce's plain-permalink handling in this tested
+combination, not WooBlocks. This does not certify other versions or permalinks.
+
+All 11 desktop cart/shipping/tax/stock groups passed again before the unchanged
+dashboard assertion failed. No browser errors were captured. Both required
+Automated Checks passed on the diagnostic commit. PHP diagnostics retained
+only the approved setup notices, zero unexpected entries. The comparison was
+diagnostic, not a complete default-theme acceptance run. Evidence is downloaded
+under ignored `.cache/dashboard-evidence-48576201662`; Actions retains it for
+14 days. The temporary probe, default-theme installation and theme-switching
+controls were removed afterward; workflow and runner exactly match be7961e.
+All 18 boundary/guard tests, scoped ESLint and whitespace checks pass after
+cleanup. No dashboard exception, assertion relaxation, or theme workaround is
+approved or implemented. The acceptance item remains open pending a decision
+on this plugin-owned defect; account persistence and mobile checks remain
+unproven. Local remains untouched and PR #33 is unmerged.
+
 ### Product Acceptance Screening
 
 Scope approved on 2026-12-08: the manual WooCommerce workflow has a separate
