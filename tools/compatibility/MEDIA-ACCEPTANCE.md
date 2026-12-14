@@ -12,6 +12,43 @@ have not been screened in CI. Follow-up publication and workflow dispatch requir
 separate authorization. Do not run the
 fixture or browser runner against Local. Payment acceptance remains deferred.
 
+PR #36 subsequently merged as `c6f64c6404a7fa99b66885bf3d750277c288ef20`.
+Run `49320839140` screened that exact revision: contract tests passed on all six
+platforms, including PHP 7.4, and completed fault checkpoints recorded exact
+404 responses. All six jobs still failed. Publishing verification rejected
+negative transfer sizes on browser-local blob scripts; commerce stopped while
+checking a variation image against the first gallery image rather than the
+active slide. Local follow-up corrections classify local resources explicitly
+and read the active gallery slide. They have not been screened in CI.
+
+In-memory replay of all four publishing artifacts with only local-resource
+accounting corrected reaches the unchanged horizontal-overflow gate and fails.
+The WordPress 7.1.5 / PHP 8.3 artifact records maximum overflow of 580 CSS pixels
+on the 1280px post visit and zero on its other five visits. Its settled screenshot
+is 1280px wide, and its footer anchor records 1193px maximum movement.
+
+A controlled integrated-browser reproduction uses the actual seed fault markup
+in a centered 760px column, with the image response held open before returning
+404. The original plain image reserves 1600px while pending, reproducing 580px
+desktop overflow, then collapses on error and moves the footer by 1185.5px. At
+390px the same controlled pending response produces 1230px overflow. These are
+synthetic reproduction measurements, not new measurements of the CI page.
+The local seed correction gives only the deliberate fault image responsive
+width and an explicit 4:3 aspect ratio, retaining its 1600 x 1200 attributes,
+alt text, and exact missing URL. The same pending-to-404 probe then records zero
+overflow and zero footer movement at both widths. A source-backed regression
+checks the actual seed markup for those geometry declarations and its core 404
+selection. No theme stylesheet, layout threshold, observer, or recorded CI
+measurement is changed. This establishes a fixture-level mechanism, not a
+general guarantee for arbitrary merchant-supplied broken-image markup. The
+original CI DOM was not captured, so fresh full-page screening must confirm the
+correction and expose any remaining shifts or overflow; acceptance is pending.
+
+The failed run's variation DOM was not retained. Active-slide regression tests
+and in-memory execution of the native existing-thumbnail path from both pinned
+WooCommerce releases support the selector correction, but do not replace fresh
+commerce screening. No further publication or dispatch is implied by these notes.
+
 The workflow is independent of required Theme Checks. It installs disposable
 WordPress and MySQL, copies runtime theme files from the checked-out revision,
 and uses Chromium through Playwright 1.56.1. It does not install Stripe or submit
@@ -66,7 +103,14 @@ a claim about arbitrary merchant layouts or editor round trips.
   image decoding and request completion before completing measurements.
 - Record requests and actual response header/body transfer sizes, with totals
   and image/script/stylesheet/font/data/other breakdowns. Failed or missing size
-  measurements fail; they are not replaced with zero. Cart setup requests happen
+  measurements on HTTP(S) resources fail; they are not replaced with zero. Each
+  HTTP header/body size must independently be finite and nonnegative. Browser-local
+  `blob:` and `data:` responses have an explicit `local: true` marker and zero
+  HTTP-transfer bytes by scheme, not a fallback for missing HTTP measurements.
+  The gate independently validates the scheme, marker, zero bytes, and failure
+  state. Local entries remain in resource/request counts, including growth budgets;
+  unknown schemes fail. Their backing HTTP fetches, if any, remain measured
+  separately. This does not measure in-memory payload size. Cart setup requests happen
   before the measured navigation and are not part of its resource budget.
 - For matching routes and widths, 1000-parent overhead must be <= the greater
   of 2 requests or 5% of the 100-parent request count, and <= the greater of

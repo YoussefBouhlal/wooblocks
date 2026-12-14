@@ -190,7 +190,14 @@ function resourceSummary( resources ) {
 		assert.ok( resourceTypes.includes( resource.type ) );
 		assert.equal( typeof resource.url, 'string' );
 		assert.ok( resource.url.length > 0 );
+		const protocol = new URL( resource.url ).protocol;
+		const local = [ 'blob:', 'data:' ].includes( protocol );
+		assert.ok( local || [ 'http:', 'https:' ].includes( protocol ) );
+		assert.equal( resource.local === true, local );
 		finite( resource.bytes );
+		if ( local ) {
+			assert.equal( resource.bytes, 0 );
+		}
 		assert.equal( resource.failed, false, 'Unexpected resource failure' );
 		result[ resource.type ].requests++;
 		result[ resource.type ].bytes += resource.bytes;
