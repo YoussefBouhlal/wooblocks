@@ -11,7 +11,7 @@ const { spawnSync } = require( 'node:child_process' );
 const { join } = require( 'node:path' );
 const { assessMediaDiagnostics } = require( './media-diagnostics.cjs' );
 
-function runFixtureHelper( name, script ) {
+function runFixtureHelper( name, script, phpArgs = [] ) {
 	const extract = `
 		$tokens = token_get_all(file_get_contents($argv[1]));
 		$definition = ''; $record = false; $opened = false; $depth = 0;
@@ -33,6 +33,7 @@ function runFixtureHelper( name, script ) {
 	const result = spawnSync(
 		'php',
 		[
+			...phpArgs,
 			'-r',
 			extract + script,
 			join( __dirname, 'media-seed.php' ),
@@ -50,6 +51,7 @@ test( 'fixture Cover assignment round trips through the real WordPress parser', 
 	runFixtureHelper(
 		'wooblocks_media_populate_covers',
 		`
+		require $argv[2] . '/wp-includes/compat.php';
 		require $argv[2] . '/wp-includes/plugin.php';
 		require $argv[2] . '/wp-includes/class-wp-block-parser.php';
 		require $argv[2] . '/wp-includes/blocks.php';
@@ -64,8 +66,70 @@ test( 'fixture Cover assignment round trips through the real WordPress parser', 
 		if (7 !== $cover['attrs']['id'] || 320 !== $cover['attrs']['minHeight'] || false === strpos($result, 'Preserved copy') || 1 !== substr_count($result, '<img') || false === strpos($result, 'min-height:320px')) { throw new RuntimeException('Cover layout or serialization changed'); }
 		if ($result !== serialize_blocks(wooblocks_media_populate_covers($parsed, array('id' => 9)))) { throw new RuntimeException('Existing merchant image overwritten'); }
 		echo 'PASS';
-	`
+	`,
+		[ '-d', 'disable_functions=str_starts_with' ]
 	);
+} );
+
+test( 'unreachable image fixture selects a core 404 with plain permalinks', () => {
+	const result = spawnSync(
+		'php',
+		[
+			'-r',
+			`
+			require $argv[2] . '/wp-includes/compat.php';
+			require $argv[2] . '/wp-includes/plugin.php';
+			require $argv[2] . '/wp-includes/class-wp.php';
+			require $argv[2] . '/wp-includes/class-wp-query.php';
+			require $argv[2] . '/wp-includes/class-wp-tax-query.php';
+			require $argv[2] . '/wp-includes/query.php';
+			function wp_upload_dir() { return array('baseurl' => 'http://screen.test/wp-content/uploads'); }
+			function trailingslashit($value) { return rtrim($value, '/') . '/'; }
+			function get_post_types() { return array(); }
+			function get_taxonomies() { return array(); }
+			function is_admin() { return false; }
+			function wp_is_serving_rest_request() { return false; }
+			function wp_resolve_numeric_slug_conflicts($vars) { return $vars; }
+			function absint($value) { return abs((int) $value); }
+			function wp_parse_args($args) { return $args; }
+			function get_option($name) { return array('show_on_front' => 'page', 'page_on_front' => 14, 'page_for_posts' => 13)[$name] ?? 0; }
+			$tokens = array_values(array_filter(token_get_all(file_get_contents($argv[1])), function($token) {
+				return !is_array($token) || !in_array($token[0], array(T_WHITESPACE, T_COMMENT, T_DOC_COMMENT), true);
+			}));
+			$assignment = '';
+			foreach ($tokens as $index => $token) {
+				if (is_array($token) && T_VARIABLE === $token[0] && '$wooblocks_fault_url' === $token[1] && '=' === $tokens[$index + 1]) {
+					for (; $index < count($tokens); ++$index) {
+						$assignment .= is_array($tokens[$index]) ? $tokens[$index][1] : $tokens[$index];
+						if (';' === $tokens[$index]) { break; }
+					}
+					break;
+				}
+			}
+			if ('' === $assignment) { throw new RuntimeException('Missing fixture URL assignment'); }
+			eval($assignment);
+			$wp_rewrite = new class { function wp_rewrite_rules() { return array(); } };
+			$_GET = array();
+			$_POST = array();
+			parse_str(parse_url($wooblocks_fault_url, PHP_URL_QUERY) ?? '', $_GET);
+			$_SERVER['REQUEST_URI'] = parse_url($wooblocks_fault_url, PHP_URL_PATH) . '?' . (parse_url($wooblocks_fault_url, PHP_URL_QUERY) ?? '');
+			$wp = new WP();
+			$wp->parse_request();
+			$wp_query = new WP_Query();
+			$wp_query->query = $wp->query_vars;
+			$wp_query->query_vars = $wp->query_vars;
+			$wp_query->parse_query();
+			if (!$wp_query->is_404() || $wp_query->is_page()) { throw new RuntimeException('Unreachable image selected the front page instead of a 404'); }
+			echo 'PASS';
+			`,
+			join( __dirname, 'media-seed.php' ),
+			process.env.SCREEN_SITE || join( __dirname, '../../../../..' ),
+		],
+		{ encoding: 'utf8' }
+	);
+	assert.equal( result.status, 0, result.stdout + result.stderr );
+	assert.equal( result.stderr, '' );
+	assert.equal( result.stdout, 'PASS' );
 } );
 
 test( 'fixture rasters have exact dimensions, formats, and real transparency in memory', () => {
