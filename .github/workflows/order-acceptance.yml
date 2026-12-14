@@ -1,0 +1,134 @@
+name: Sandbox Order Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      stripe_cli:
+        description: Exact reviewed Stripe CLI release (for example 1.33.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stripe-sandbox-orders
+  cancel-in-progress: false
+
+jobs:
+  orders:
+    environment: stripe-sandbox
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - woocommerce: '11.0.2'
+            stripe: '11.2.0'
+          - woocommerce: '11.3.2'
+            stripe: '11.3.0'
+    env:
+      WC_VERSION: ${{ matrix.woocommerce }}
+      STRIPE_VERSION: ${{ matrix.stripe }}
+      STRIPE_CLI_VERSION: ${{ inputs.stripe_cli }}
+      SCREEN_SITE: ${{ github.workspace }}/.cache/order-site
+      SCREEN_OUTPUT: ${{ github.workspace }}/.cache/order-results
+      SCREEN_TOOLS: ${{ github.workspace }}/.cache/order-tools
+      SCREEN_BASE_URL: http://127.0.0.1:8088
+      WP_CLI_CACHE_DIR: ${{ github.workspace }}/.cache/wp-cli
+      SCREEN_ADMIN_PASSWORD: disposable-admin-password
+      SCREEN_CUSTOMER_PASSWORD: disposable-customer-password
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: wordpress
+          MYSQL_DATABASE: orders
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pwordpress"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli
+          tools: wp-cli:2.12.0
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate evidence contract
+        run: node --test tools/compatibility/order-acceptance.test.cjs
+      - name: Prepare disposable installation and tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$STRIPE_CLI_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          mkdir -p "$SCREEN_OUTPUT" "$SCREEN_TOOLS" .cache/order-private
+          exec > .cache/order-private/setup.log 2>&1
+          wp core download --path="$SCREEN_SITE" --version=7.1.5 --skip-content
+          wp config create --path="$SCREEN_SITE" --dbname=orders --dbuser=root --dbpass=wordpress --dbhost=127.0.0.1:3306
+          wp config set WP_DEBUG true --raw --path="$SCREEN_SITE"
+          wp config set WP_DEBUG_LOG true --raw --path="$SCREEN_SITE"
+          wp config set WP_DEBUG_DISPLAY false --raw --path="$SCREEN_SITE"
+          wp core install --path="$SCREEN_SITE" --url="$SCREEN_BASE_URL" --title=Screening --admin_user=screen-admin --admin_password="$SCREEN_ADMIN_PASSWORD" --admin_email=admin@example.test --skip-email
+          touch "$SCREEN_SITE/wp-content/debug.log"
+          theme="$SCREEN_SITE/wp-content/themes/wooblocks"
+          mkdir -p "$theme" "$SCREEN_SITE/wp-content/mu-plugins"
+          cp functions.php style.css theme.json "$theme/"
+          cp -R assets parts patterns templates "$theme/"
+          cp tools/compatibility/order-observer.php "$SCREEN_SITE/wp-content/mu-plugins/wooblocks-order-observer.php"
+          wp plugin install woocommerce --version="$WC_VERSION" --activate --path="$SCREEN_SITE"
+          wp plugin install woocommerce-gateway-stripe --version="$STRIPE_VERSION" --activate --path="$SCREEN_SITE"
+          wp theme activate wooblocks --path="$SCREEN_SITE"
+          cp tools/compatibility/package.json "$SCREEN_TOOLS/"
+          npm install --prefix "$SCREEN_TOOLS" --package-lock=false
+          "$SCREEN_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+          curl --fail --silent --show-error --location "https://github.com/stripe/stripe-cli/releases/download/v${STRIPE_CLI_VERSION}/stripe_${STRIPE_CLI_VERSION}_linux_x86_64.tar.gz" -o "$SCREEN_TOOLS/stripe.tar.gz"
+          tar -xzf "$SCREEN_TOOLS/stripe.tar.gz" -C "$SCREEN_TOOLS" stripe
+          "$SCREEN_TOOLS/stripe" version
+      - name: Run genuine sandbox journeys
+        shell: bash
+        env:
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+          STRIPE_TEST_PUBLISHABLE_KEY: ${{ secrets.STRIPE_TEST_PUBLISHABLE_KEY }}
+          NODE_PATH: ${{ github.workspace }}/.cache/order-tools/node_modules
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$STRIPE_TEST_SECRET_KEY" =~ ^sk_test_[a-zA-Z0-9]+$ ]]
+          [[ "$STRIPE_TEST_PUBLISHABLE_KEY" =~ ^pk_test_[a-zA-Z0-9]+$ ]]
+          export STRIPE_API_KEY="$STRIPE_TEST_SECRET_KEY"
+          export STRIPE_WEBHOOK_SECRET
+          STRIPE_WEBHOOK_SECRET="$("$SCREEN_TOOLS/stripe" listen --print-secret 2>.cache/order-private/listener-secret.log)"
+          [[ "$STRIPE_WEBHOOK_SECRET" =~ ^whsec_[a-zA-Z0-9]+$ ]]
+          echo "::add-mask::$STRIPE_WEBHOOK_SECRET"
+          SCREEN_ORDER_PHASE=prepare wp eval-file tools/compatibility/order-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures.json" 2>.cache/order-private/seed.log
+          PHP_CLI_SERVER_WORKERS=4 wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" >.cache/order-private/server.log 2>&1 &
+          server_pid=$!
+          "$SCREEN_TOOLS/stripe" listen --events payment_intent.succeeded,payment_intent.payment_failed,payment_intent.requires_action,charge.succeeded,charge.failed --forward-to 'http://127.0.0.1:8088/?wc-api=wc_stripe' >.cache/order-private/listener.log 2>&1 &
+          listener_pid=$!
+          trap 'kill "$server_pid" "$listener_pid" "${cron_pid:-}" 2>/dev/null || true' EXIT
+          node -e 'const {spawnSync}=require("node:child_process"); setInterval(()=>{const result=spawnSync("wp",["cron","event","run","--due-now",`--path=${process.env.SCREEN_SITE}`],{stdio:"ignore"}); if(result.status!==0)process.exit(1)},5000)' >.cache/order-private/cron.log 2>&1 &
+          cron_pid=$!
+          node tools/compatibility/order-screen.cjs
+          kill -0 "$listener_pid" "$cron_pid"
+          test ! -s "$SCREEN_SITE/wp-content/debug.log"
+      - name: Require sanitized complete evidence
+        env:
+          NODE_PATH: ${{ github.workspace }}/.cache/order-tools/node_modules
+        run: |
+          node -e 'const fs=require("node:fs");const {assessOrderAcceptance}=require("./tools/compatibility/order-acceptance.cjs");const evidence=JSON.parse(fs.readFileSync(process.env.SCREEN_OUTPUT+"/order-results.json","utf8"));require("node:assert/strict").equal(evidence.commit,process.env.GITHUB_SHA);console.log(assessOrderAcceptance(evidence,process.env.WC_VERSION))'
+      - name: Preserve sanitized report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-orders-${{ matrix.woocommerce }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ github.workspace }}/.cache/order-results/order-results.json
+          if-no-files-found: error
+          retention-days: 14
