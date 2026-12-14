@@ -160,7 +160,7 @@ if ( ! $wooblocks_state ) {
 		$wooblocks_state['media'][] = wooblocks_media_attachment( 'media-gallery-' . $wooblocks_index, $wooblocks_index );
 	}
 	$wooblocks_gallery_ids = array_column( $wooblocks_state['media'], 'id' );
-	$wooblocks_fault_url   = trailingslashit( wp_upload_dir()['baseurl'] ) . 'media-deliberately-unreachable.jpg';
+	$wooblocks_fault_url   = trailingslashit( wp_upload_dir()['baseurl'] ) . 'media-deliberately-unreachable.jpg?error=404';
 	$wooblocks_missing_id  = wp_insert_attachment(
 		array(
 			'post_title'     => 'Disposable deleted attachment',

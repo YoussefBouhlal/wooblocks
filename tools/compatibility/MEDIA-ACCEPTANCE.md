@@ -4,7 +4,12 @@
 
 Design confirmed on 2026-12-14. The manual-only workflow and local harness are
 implemented; no browser/platform pass or release acceptance is claimed.
-Publication and workflow dispatch require separate authorization. Do not run the
+PR #35 was merged at `4ecfe798f1401b67342ae351550e0e565defbf70`; run
+`49313738931` screened that revision and failed all six jobs. Local corrections
+load core compatibility functions in the isolated parser test and make the
+unreachable-image fixture select a 404 under plain permalinks. These corrections
+have not been screened in CI. Follow-up publication and workflow dispatch require
+separate authorization. Do not run the
 fixture or browser runner against Local. Payment acceptance remains deferred.
 
 The workflow is independent of required Theme Checks. It installs disposable
@@ -86,6 +91,16 @@ text. Only that URL's exact 404 resource error is allowed. Network failures,
 unrelated HTTP errors, other console errors and page errors fail. Merchant file
 repair is outside theme scope; surrounding layout remains subject to the gates.
 
+The deliberately missing upload URL includes `?error=404`. WP-CLI's server router
+forwards nonexistent files to WordPress; with plain permalinks, the path alone
+can select the static front page with HTTP 200 instead of a 404. The explicit
+query selects core's 404 handling without changing theme code or allowing any
+additional failed URL. A regression reads the URL assignment from the actual
+seed file and exercises core request/query parsing with plain permalinks and
+the fixture's static-front-page options, without accessing a database. The
+failed run did not retain the failed visit's response status, so confirmation
+of the corrected HTTP response and browser evidence still requires fresh CI.
+
 All PHP phase snapshots must exist, remain append-only, and be empty of
 diagnostics. Setup/screen stderr must be empty; server logs are checked for PHP
 errors. No notice suppression, cron-state workaround, or exception is applied.
@@ -117,4 +132,7 @@ In this development checkout they locate the enclosing WordPress source; a
 standalone checkout must supply `SCREEN_SITE` pointing to an existing core source
 tree. CI installs its disposable core before running these tests. GD is required
 for in-memory raster verification. Tests create no temporary files and perform
-no browser or provider operations. Syntax/lint/unit checks are not a CI pass.
+no browser or provider operations. The Cover round-trip test disables native
+`str_starts_with()` to exercise core's compatibility bootstrap on modern PHP;
+this does not substitute for running the PHP 7.4 matrix. Syntax/lint/unit checks
+are not a CI pass.
