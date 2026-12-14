@@ -10,6 +10,147 @@ const {
 const { spawnSync } = require( 'node:child_process' );
 const { join } = require( 'node:path' );
 const { assessMediaDiagnostics } = require( './media-diagnostics.cjs' );
+const { measureResource, galleryImageSource } = require( './media-screen.cjs' );
+
+test( 'variation evidence reads the active gallery slide rather than the first image', () => {
+	const slide = ( source, active ) => ( {
+		classList: {
+			contains: ( name ) => name === 'flex-active-slide' && active,
+		},
+		querySelector: () => ( { currentSrc: source } ),
+	} );
+	const parent = 'http://screen.test/parent.jpg';
+	const variation = 'http://screen.test/variation.jpg';
+	assert.equal(
+		galleryImageSource( [
+			slide( parent, false ),
+			slide( variation, true ),
+		] ),
+		variation
+	);
+	assert.equal(
+		galleryImageSource( [
+			slide( parent, true ),
+			slide( variation, false ),
+		] ),
+		parent
+	);
+	assert.equal(
+		galleryImageSource( [
+			slide( parent, false ),
+			slide( variation, false ),
+		] ),
+		''
+	);
+	assert.equal( galleryImageSource( [ slide( parent, false ) ] ), parent );
+	assert.equal( galleryImageSource( [] ), '' );
+} );
+
+test( 'blob resources have no HTTP transfer bytes despite browser size sentinels', async () => {
+	const resource = await measureResource(
+		{
+			url: () => 'blob:http://screen.test/generated-script',
+			resourceType: () => 'script',
+			sizes: async () => ( {
+				responseBodySize: -1,
+				responseHeadersSize: 0,
+			} ),
+		},
+		{ status: () => 200, ok: () => true },
+		false
+	);
+	assert.equal( resource.bytes, 0 );
+	assert.equal( resource.local, true );
+	assert.equal( resource.failed, false );
+	const inline = await measureResource(
+		{
+			url: () => 'data:text/javascript,void(0)',
+			resourceType: () => 'script',
+			sizes: async () => {
+				throw new Error(
+					'Local resources must not request HTTP sizes'
+				);
+			},
+		},
+		{ status: () => 200, ok: () => true },
+		false
+	);
+	assert.equal( inline.bytes, 0 );
+	assert.equal( inline.local, true );
+} );
+
+test( 'HTTP size components remain mandatory and nonnegative', async () => {
+	const response = { status: () => 200, ok: () => true };
+	const request = {
+		url: () => 'https://screen.test/script.js',
+		resourceType: () => 'script',
+		sizes: async () => ( {
+			responseBodySize: 120,
+			responseHeadersSize: 40,
+		} ),
+	};
+	const resource = await measureResource( request, response, false );
+	assert.equal( resource.bytes, 160 );
+	assert.equal( resource.local, false );
+	const unexpected = await measureResource(
+		request,
+		{ status: () => 404, ok: () => false },
+		false
+	);
+	assert.equal( unexpected.failed, true );
+	for ( const field of [ 'responseBodySize', 'responseHeadersSize' ] ) {
+		for ( const value of [ -1, undefined, NaN, Infinity ] ) {
+			await assert.rejects( () =>
+				measureResource(
+					{
+						...request,
+						sizes: async () => ( {
+							responseBodySize: 120,
+							responseHeadersSize: 40,
+							[ field ]: value,
+						} ),
+					},
+					response,
+					false
+				)
+			);
+		}
+	}
+	await assert.rejects( () =>
+		measureResource(
+			{ ...request, url: () => 'file:///not-an-http-resource' },
+			response,
+			false
+		)
+	);
+} );
+
+test( 'local transfer evidence cannot disguise HTTP resources or fabricated bytes', () => {
+	const evidence = fixture( false );
+	const visit = evidence.visits[ 0 ];
+	const local = {
+		url: 'blob:http://screen.test/generated-script',
+		type: 'script',
+		bytes: 0,
+		local: true,
+		failed: false,
+	};
+	visit.resources.push( local );
+	assessMediaAcceptance( evidence, evidence.platform );
+	for ( const update of [
+		{ url: 'http://screen.test/script.js' },
+		{ local: false },
+		{ bytes: 10 },
+		{ bytes: -1 },
+		{ bytes: undefined },
+		{ failed: true },
+	] ) {
+		visit.resources[ visit.resources.length - 1 ] = { ...local, ...update };
+		assert.throws( () =>
+			assessMediaAcceptance( evidence, evidence.platform )
+		);
+	}
+} );
 
 function runFixtureHelper( name, script, phpArgs = [] ) {
 	const extract = `
@@ -85,6 +226,8 @@ test( 'unreachable image fixture selects a core 404 with plain permalinks', () =
 			require $argv[2] . '/wp-includes/query.php';
 			function wp_upload_dir() { return array('baseurl' => 'http://screen.test/wp-content/uploads'); }
 			function trailingslashit($value) { return rtrim($value, '/') . '/'; }
+			function esc_url($value) { return $value; }
+			function wp_get_attachment_image($id, $size) { return ''; }
 			function get_post_types() { return array(); }
 			function get_taxonomies() { return array(); }
 			function is_admin() { return false; }
@@ -108,6 +251,22 @@ test( 'unreachable image fixture selects a core 404 with plain permalinks', () =
 			}
 			if ('' === $assignment) { throw new RuntimeException('Missing fixture URL assignment'); }
 			eval($assignment);
+			$wooblocks_missing_id = 7;
+			$markup_assignment = '';
+			foreach ($tokens as $index => $token) {
+				if (is_array($token) && T_VARIABLE === $token[0] && '$wooblocks_fault_html' === $token[1] && '=' === $tokens[$index + 1]) {
+					for (; $index < count($tokens); ++$index) {
+						$markup_assignment .= is_array($tokens[$index]) ? $tokens[$index][1] : $tokens[$index];
+						if (';' === $tokens[$index]) { break; }
+					}
+					break;
+				}
+			}
+			if ('' === $markup_assignment) { throw new RuntimeException('Missing fault markup assignment'); }
+			eval($markup_assignment);
+			foreach (array('width="1600"', 'height="1200"', 'display:block', 'width:100%', 'max-width:1600px', 'height:auto', 'aspect-ratio:4/3') as $required) {
+				if (false === strpos($wooblocks_fault_html, $required)) { throw new RuntimeException('Fault image does not reserve responsive geometry: ' . $required); }
+			}
 			$wp_rewrite = new class { function wp_rewrite_rules() { return array(); } };
 			$_GET = array();
 			$_POST = array();

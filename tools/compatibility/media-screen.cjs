@@ -1,7 +1,6 @@
 const assert = require( 'node:assert/strict' );
 const { readFileSync, writeFileSync, realpathSync } = require( 'node:fs' );
 const { join, resolve } = require( 'node:path' );
-const { chromium, expect } = require( '@playwright/test' );
 const {
 	expectedVisits,
 	assessMediaAcceptance,
@@ -9,6 +8,48 @@ const {
 	imageSelection,
 	assessScreenshot,
 } = require( './media-acceptance.cjs' );
+
+async function measureResource( request, response, fault ) {
+	const protocol = new URL( request.url() ).protocol;
+	const local = [ 'blob:', 'data:' ].includes( protocol );
+	assert.ok( local || [ 'http:', 'https:' ].includes( protocol ) );
+	let bytes = 0;
+	if ( ! local ) {
+		const sizes = await request.sizes();
+		for ( const size of [
+			sizes.responseBodySize,
+			sizes.responseHeadersSize,
+		] ) {
+			assert.ok( Number.isFinite( size ) && size >= 0 );
+			bytes += size;
+		}
+	}
+	const type =
+		{
+			image: 'image',
+			script: 'script',
+			stylesheet: 'stylesheet',
+			font: 'font',
+			fetch: 'data',
+			xhr: 'data',
+		}[ request.resourceType() ] || 'other';
+	return {
+		url: request.url(),
+		type,
+		bytes,
+		local,
+		failed: ! response.ok() && ! fault && response.status() !== 304,
+		status: response.status(),
+	};
+}
+
+function galleryImageSource( slides ) {
+	const active = slides.find( ( slide ) =>
+		slide.classList.contains( 'flex-active-slide' )
+	);
+	const selected = active || ( slides.length === 1 ? slides[ 0 ] : null );
+	return selected?.querySelector( 'img' )?.currentSrc || '';
+}
 
 function installObserver() {
 	const state = {
@@ -71,6 +112,7 @@ function installObserver() {
 }
 
 async function runProfile( output, profile ) {
+	const { chromium, expect } = require( '@playwright/test' );
 	const fixture = JSON.parse(
 		readFileSync( join( output, `fixtures-${ profile }.json` ), 'utf8' )
 	);
@@ -169,34 +211,13 @@ async function runProfile( output, profile ) {
 										status: 404,
 									} );
 								}
-								const sizes = await request.sizes();
-								assert.ok(
-									Number.isFinite( sizes.responseBodySize ) &&
-										Number.isFinite(
-											sizes.responseHeadersSize
-										)
+								requests.push(
+									await measureResource(
+										request,
+										response,
+										fault
+									)
 								);
-								const type =
-									{
-										image: 'image',
-										script: 'script',
-										stylesheet: 'stylesheet',
-										font: 'font',
-										fetch: 'data',
-										xhr: 'data',
-									}[ request.resourceType() ] || 'other';
-								requests.push( {
-									url: request.url(),
-									type,
-									bytes:
-										sizes.responseBodySize +
-										sizes.responseHeadersSize,
-									failed:
-										! response.ok() &&
-										! fault &&
-										response.status() !== 304,
-									status: response.status(),
-								} );
 							} catch ( error ) {
 								failures.push( {
 									url: request.url(),
@@ -301,10 +322,9 @@ async function runProfile( output, profile ) {
 						.poll( async () => {
 							const source = await page
 								.locator(
-									'.woocommerce-product-gallery__image img'
+									'.woocommerce-product-gallery__wrapper > .woocommerce-product-gallery__image'
 								)
-								.first()
-								.evaluate( ( image ) => image.currentSrc );
+								.evaluateAll( galleryImageSource );
 							return fixture.media[ 2 ].candidates.some(
 								( candidate ) => candidate.url === source
 							);
@@ -530,7 +550,11 @@ async function main() {
 	}
 }
 
-main().catch( ( error ) => {
-	process.stderr.write( error.stack + '\n' );
-	process.exitCode = 1;
-} );
+module.exports = { measureResource, galleryImageSource };
+
+if ( require.main === module ) {
+	main().catch( ( error ) => {
+		process.stderr.write( error.stack + '\n' );
+		process.exitCode = 1;
+	} );
+}

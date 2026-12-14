@@ -168,7 +168,7 @@ if ( ! $wooblocks_state ) {
 		)
 	);
 	wp_delete_attachment( $wooblocks_missing_id, true );
-	$wooblocks_fault_html = '<div data-screen-missing="true"><p>Missing attachment fixture</p>' . wp_get_attachment_image( $wooblocks_missing_id, 'large' ) . '</div><figure><img data-screen-unreachable="true" src="' . esc_url( $wooblocks_fault_url ) . '" alt="Deliberately unavailable fixture" width="1600" height="1200" /></figure>';
+	$wooblocks_fault_html = '<div data-screen-missing="true"><p>Missing attachment fixture</p>' . wp_get_attachment_image( $wooblocks_missing_id, 'large' ) . '</div><figure><img data-screen-unreachable="true" src="' . esc_url( $wooblocks_fault_url ) . '" alt="Deliberately unavailable fixture" width="1600" height="1200" style="display:block;width:100%;max-width:1600px;height:auto;aspect-ratio:4/3" /></figure>';
 	$wooblocks_content    = '';
 	foreach ( $wooblocks_gallery_ids as $wooblocks_image_id ) {
 		$wooblocks_content .= '<!-- wp:image {"id":' . (int) $wooblocks_image_id . ',"sizeSlug":"large"} --><figure class="wp-block-image size-large">' . wp_get_attachment_image( $wooblocks_image_id, 'large' ) . '</figure><!-- /wp:image -->';
