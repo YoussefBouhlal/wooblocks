@@ -1,0 +1,492 @@
+const assert = require( 'node:assert/strict' );
+const { test } = require( 'node:test' );
+const {
+	expectedVisits,
+	assessMediaAcceptance,
+	layoutShiftScore,
+	imageSelection,
+	assessScreenshot,
+} = require( './media-acceptance.cjs' );
+const { spawnSync } = require( 'node:child_process' );
+const { join } = require( 'node:path' );
+const { assessMediaDiagnostics } = require( './media-diagnostics.cjs' );
+
+function runFixtureHelper( name, script ) {
+	const extract = `
+		$tokens = token_get_all(file_get_contents($argv[1]));
+		$definition = ''; $record = false; $opened = false; $depth = 0;
+		foreach ($tokens as $index => $token) {
+			if (is_array($token) && T_FUNCTION === $token[0]) {
+				$next = $index + 1;
+				while (is_array($tokens[$next]) && T_WHITESPACE === $tokens[$next][0]) { ++$next; }
+				$record = is_array($tokens[$next]) && $argv[3] === $tokens[$next][1];
+			}
+			if (!$record) { continue; }
+			$definition .= is_array($token) ? $token[1] : $token;
+			if ('{' === $token) { ++$depth; $opened = true; }
+			if ('}' === $token) { --$depth; }
+			if ($opened && 0 === $depth) { break; }
+		}
+		if (!$opened || 0 !== $depth) { throw new RuntimeException('Missing fixture helper'); }
+		eval($definition);
+	`;
+	const result = spawnSync(
+		'php',
+		[
+			'-r',
+			extract + script,
+			join( __dirname, 'media-seed.php' ),
+			process.env.SCREEN_SITE || join( __dirname, '../../../../..' ),
+			name,
+		],
+		{ encoding: 'utf8' }
+	);
+	assert.equal( result.status, 0, result.stdout + result.stderr );
+	assert.equal( result.stderr, '' );
+	assert.equal( result.stdout, 'PASS' );
+}
+
+test( 'fixture Cover assignment round trips through the real WordPress parser', () => {
+	runFixtureHelper(
+		'wooblocks_media_populate_covers',
+		`
+		require $argv[2] . '/wp-includes/plugin.php';
+		require $argv[2] . '/wp-includes/class-wp-block-parser.php';
+		require $argv[2] . '/wp-includes/blocks.php';
+		function wp_json_encode($value, $flags = 0, $depth = 512) { return json_encode($value, $flags, $depth); }
+		function wp_get_attachment_url($id) { return 'http://screen.test/editorial.jpg'; }
+		function wp_get_attachment_image($id, $size, $icon, $attributes) { return '<img class="wp-block-cover__image-background" src="http://screen.test/editorial.jpg" width="1800" height="1200" alt="" />'; }
+		$source = '<!-- wp:group --><div class="wp-block-group"><!-- wp:cover {"minHeight":320} --><div class="wp-block-cover" style="min-height:320px"><span class="wp-block-cover__background"></span><div class="wp-block-cover__inner-container"><!-- wp:paragraph --><p>Preserved copy</p><!-- /wp:paragraph --></div></div><!-- /wp:cover --></div><!-- /wp:group -->';
+		$blocks = wooblocks_media_populate_covers(parse_blocks($source), array('id' => 7));
+		$result = serialize_blocks($blocks);
+		$parsed = parse_blocks($result);
+		$cover = $parsed[0]['innerBlocks'][0];
+		if (7 !== $cover['attrs']['id'] || 320 !== $cover['attrs']['minHeight'] || false === strpos($result, 'Preserved copy') || 1 !== substr_count($result, '<img') || false === strpos($result, 'min-height:320px')) { throw new RuntimeException('Cover layout or serialization changed'); }
+		if ($result !== serialize_blocks(wooblocks_media_populate_covers($parsed, array('id' => 9)))) { throw new RuntimeException('Existing merchant image overwritten'); }
+		echo 'PASS';
+	`
+	);
+} );
+
+test( 'fixture rasters have exact dimensions, formats, and real transparency in memory', () => {
+	runFixtureHelper(
+		'wooblocks_media_attachment',
+		`
+		function wp_upload_bits($name, $deprecated, $bytes) { $GLOBALS['fixture_bytes'] = $bytes; return array('file' => '/memory/' . $name, 'error' => false); }
+		function wp_insert_attachment($post, $file, $parent, $error) { return 7; }
+		function is_wp_error($value) { return false; }
+		function wp_generate_attachment_metadata($id, $file) { $size = getimagesizefromstring($GLOBALS['fixture_bytes']); return array('width' => $size[0], 'height' => $size[1], 'sizes' => array()); }
+		function wp_update_attachment_metadata($id, $meta) {}
+		function update_post_meta($id, $name, $value) {}
+		function trailingslashit($value) { return rtrim($value, '/') . '/'; }
+		function wp_get_attachment_url($id) { return 'http://screen.test/fixture.jpg'; }
+		function wp_get_original_image_url($id) { return wp_get_attachment_url($id); }
+		function get_attached_file($id) { return '/memory/fixture.jpg'; }
+		function wp_filesize($file) { return strlen($GLOBALS['fixture_bytes']); }
+		foreach (array(array(1600,1600), array(1200,1800), array(1800,1200), array(320,240), array(3200,2400), array(900,1200)) as $variant => $expected) {
+			$entry = wooblocks_media_attachment('fixture-' . $variant, $variant);
+			$size = getimagesizefromstring($GLOBALS['fixture_bytes']);
+			if ($size[0] !== $expected[0] || $size[1] !== $expected[1] || $size[2] !== (5 === $variant ? IMAGETYPE_PNG : IMAGETYPE_JPEG) || $entry['originalBytes'] <= 0) { throw new RuntimeException('Wrong raster geometry or format'); }
+			if (5 === $variant) {
+				$image = imagecreatefromstring($GLOBALS['fixture_bytes']);
+				if (((imagecolorat($image, 0, 0) >> 24) & 127) < 90) { throw new RuntimeException('Transparency lost'); }
+			}
+		}
+		echo 'PASS';
+	`
+	);
+} );
+
+test( 'requires all diagnostic phases and never inherits older commerce exceptions', () => {
+	const clean = {
+		before: '',
+		after: '',
+		final: '',
+		setup: '',
+		screen: '',
+		server: 'Server started',
+	};
+	assert.equal( assessMediaDiagnostics( clean ).success, true );
+	for ( const phase of Object.keys( clean ) ) {
+		assert.throws( () =>
+			assessMediaDiagnostics( { ...clean, [ phase ]: undefined } )
+		);
+		assert.throws( () =>
+			assessMediaDiagnostics( {
+				...clean,
+				[ phase ]:
+					phase === 'server'
+						? 'PHP Deprecated: unexpected notice'
+						: 'Unexpected notice',
+			} )
+		);
+	}
+} );
+
+test( 'diagnostic failure messages never embed raw log contents', () => {
+	const logs = {
+		before: '',
+		after: '',
+		final: '',
+		setup: '',
+		screen: '',
+		server: '',
+	};
+	for ( const phase of [ 'setup', 'server' ] ) {
+		assert.throws(
+			() =>
+				assessMediaDiagnostics( {
+					...logs,
+					[ phase ]: 'PHP Warning: secret-value',
+				} ),
+			( error ) => ! error.message.includes( 'secret-value' )
+		);
+	}
+} );
+
+test( 'media fixture rejects ordinary execution before mutation', () => {
+	const result = spawnSync(
+		'php',
+		[
+			'-r',
+			'try { require $argv[1]; exit(9); } catch (RuntimeException $error) { echo $error->getMessage(); }',
+			join( __dirname, 'media-seed.php' ),
+		],
+		{ encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'false' } }
+	);
+	assert.equal( result.status, 0, result.stderr );
+	assert.equal(
+		result.stdout,
+		'Only run in the disposable screening installation.'
+	);
+} );
+
+test( 'screenshot evidence requires real PNG data with the correct dimensions', () => {
+	const png = Buffer.from(
+		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=',
+		'base64'
+	);
+	assessScreenshot( png, 1, 1 );
+	assert.throws( () => assessScreenshot( png, 1280 ) );
+	assert.throws( () => assessScreenshot( Buffer.alloc( 0 ), 1, 1 ) );
+	assert.throws( () => assessScreenshot( png.subarray( 0, 30 ), 1, 1 ) );
+} );
+
+function fixture( commerce = true ) {
+	const platform = {
+		revision: 'a'.repeat( 40 ),
+		wordpress: '7.1.5',
+		php: '8.3.37',
+		woocommerce: commerce ? '11.0.2' : null,
+	};
+	const fixtures = ( commerce ? [ 100, 1000 ] : [ 0 ] ).map( ( count ) => ( {
+		platform,
+		count,
+		schema: 1,
+		synthetic: true,
+		products: Array.from( { length: count }, ( unused, index ) => ( {
+			id: index + 1,
+			image: index + 7,
+			variable: index % 5 === 4,
+			variations: index === 4 ? 20 : Number( index % 5 === 4 ) * 4,
+		} ) ),
+		media: Array.from( { length: count + 6 }, ( unused, index ) => ( {
+			id: index + 1,
+			original: `http://screen.test/${ index }.jpg`,
+			originalWidth: 1600,
+			originalHeight: 1200,
+			originalBytes: 1000,
+			candidates: [
+				{
+					url: `http://screen.test/${ index }.jpg`,
+					width: 1600,
+					height: 1200,
+					bytes: 1000,
+				},
+			],
+		} ) ),
+	} ) );
+	return {
+		platform,
+		success: true,
+		errors: [],
+		fixture: {
+			schema: 1,
+			synthetic: true,
+			profiles: commerce ? [ 100, 1000 ] : [ 0 ],
+		},
+		fixtures,
+		visits: expectedVisits( commerce ).map( ( visit ) => ( {
+			...visit,
+			status: 200,
+			actualWidth: visit.width,
+			deviceScaleFactor: 1,
+			observedMs: 10000,
+			settled: true,
+			cls: 0.1,
+			shifts: [ { time: 100, value: 0.1 } ],
+			overflow: 1,
+			anchors: [ { name: 'following content', delta: 2 } ],
+			actions: [
+				'scroll',
+				...( [ 'simple', 'variable' ].includes( visit.route )
+					? [ 'gallery' ]
+					: [] ),
+				...( visit.route === 'variable' ? [ 'variation' ] : [] ),
+			],
+			images: [
+				{
+					url: 'http://screen.test/fixture.jpg',
+					original: 'http://screen.test/original.jpg',
+					candidates: [
+						{
+							url: 'http://screen.test/fixture.jpg',
+							width: 320,
+							height: 240,
+						},
+					],
+					unrelated: false,
+					originalAvoidable: false,
+					suitable: true,
+					renderedWidth: 300,
+					selectedWidth: 320,
+				},
+			],
+			resources: [
+				{
+					url: 'http://screen.test/',
+					type: 'other',
+					bytes: 100000,
+					failed: false,
+				},
+				{
+					url: 'http://screen.test/fixture.jpg',
+					type: 'image',
+					bytes: 1000,
+					failed: false,
+				},
+			],
+			faults: [
+				{ kind: 'missing', verified: true },
+				{ kind: 'unreachable', verified: true },
+			],
+			content: [ 'Media item 0000' ],
+			unexpectedFailures: [],
+			unrelatedImages: [],
+			screenshot: `media-${ visit.profile }-${ visit.width }-${ visit.route }.png`,
+		} ) ),
+	};
+}
+
+test( 'accepts complete commerce and publishing evidence at exact limits', () => {
+	for ( const commerce of [ true, false ] ) {
+		const evidence = fixture( commerce );
+		assert.equal(
+			assessMediaAcceptance( evidence, evidence.platform ).success,
+			true
+		);
+	}
+} );
+
+for ( const [ name, mutate ] of Object.entries( {
+	'missing visit': ( evidence ) => evidence.visits.pop(),
+	'duplicate visit': ( evidence ) =>
+		evidence.visits.push( evidence.visits[ 0 ] ),
+	'nonfinite CLS': ( evidence ) => {
+		evidence.visits[ 0 ].cls = NaN;
+	},
+	'absent bytes': ( evidence ) => {
+		delete evidence.visits[ 0 ].resources[ 0 ].bytes;
+	},
+	'CLS excess': ( evidence ) => {
+		evidence.visits[ 0 ].cls = 0.10001;
+	},
+	overflow: ( evidence ) => {
+		evidence.visits[ 0 ].overflow = 1.01;
+	},
+	'anchor shift': ( evidence ) => {
+		evidence.visits[ 0 ].anchors[ 0 ].delta = 2.01;
+	},
+	'short observation': ( evidence ) => {
+		evidence.visits[ 0 ].observedMs = 9999;
+	},
+	'unsettled images': ( evidence ) => {
+		evidence.visits[ 0 ].settled = false;
+	},
+	'wrong viewport': ( evidence ) => {
+		evidence.visits[ 0 ].actualWidth = 800;
+	},
+	'mismatched listing content': ( evidence ) => {
+		evidence.visits.find(
+			( visit ) => visit.profile === 1000 && visit.route === 'shop'
+		).content = [ 'A different product' ];
+	},
+	'missing stress-profile faults': ( evidence ) => {
+		for ( const visit of evidence.visits.filter(
+			( entry ) => entry.profile === 1000
+		) ) {
+			visit.faults = [];
+		}
+	},
+	'no image evidence': ( evidence ) => {
+		evidence.visits[ 0 ].images = [];
+	},
+	'fabricated CLS': ( evidence ) => {
+		evidence.visits[ 0 ].shifts = [];
+	},
+	'fabricated selected width': ( evidence ) => {
+		evidence.visits[ 0 ].images[ 0 ].selectedWidth = 1600;
+	},
+	'missing inventory': ( evidence ) => {
+		evidence.fixtures.pop();
+	},
+	'duplicate parent image': ( evidence ) => {
+		evidence.fixtures[ 0 ].products[ 1 ].image =
+			evidence.fixtures[ 0 ].products[ 0 ].image;
+	},
+	'incorrect product ratio': ( evidence ) => {
+		evidence.fixtures[ 0 ].products[ 0 ].variable = true;
+	},
+	'unrelated fetched image': ( evidence ) => {
+		evidence.visits[ 0 ].unrelatedImages.push( 'unexpected.jpg' );
+	},
+	'unrelated image': ( evidence ) => {
+		evidence.visits[ 0 ].images[ 0 ].unrelated = true;
+	},
+	'original download': ( evidence ) => {
+		evidence.visits[ 0 ].images[ 0 ].originalAvoidable = true;
+	},
+	'missing gallery': ( evidence ) => {
+		evidence.visits
+			.find( ( visit ) => visit.route === 'simple' )
+			.actions.pop();
+	},
+	'missing fault': ( evidence ) => {
+		for ( const visit of evidence.visits ) {
+			visit.faults = [];
+		}
+	},
+	'failed request': ( evidence ) => {
+		evidence.visits[ 0 ].resources[ 0 ].failed = true;
+	},
+	'browser error': ( evidence ) => evidence.errors.push( 'Unexpected error' ),
+} ) ) {
+	test( `rejects ${ name }`, () => {
+		const evidence = fixture();
+		mutate( evidence );
+		assert.throws( () =>
+			assessMediaAcceptance( evidence, evidence.platform )
+		);
+	} );
+}
+
+test( 'requires independently supplied revision and exact platform', () => {
+	const evidence = fixture();
+	assert.throws( () =>
+		assessMediaAcceptance( evidence, {
+			...evidence.platform,
+			revision: 'b'.repeat( 40 ),
+		} )
+	);
+	assert.throws( () =>
+		assessMediaAcceptance( evidence, {
+			...evidence.platform,
+			revision: '',
+		} )
+	);
+} );
+
+test( 'enforces byte and request growth boundaries', () => {
+	for ( const [ bytes, extra, passes ] of [
+		[ 132768, 2, true ],
+		[ 132769, 0, false ],
+		[ 100000, 3, false ],
+	] ) {
+		const evidence = fixture();
+		const visit = evidence.visits.find(
+			( entry ) => entry.profile === 1000
+		);
+		visit.resources[ 0 ].bytes = bytes;
+		for ( let index = 0; index < extra; index++ ) {
+			visit.resources.push( {
+				url: `http://screen.test/${ index }`,
+				type: 'data',
+				bytes: 0,
+				failed: false,
+			} );
+		}
+		if ( passes ) {
+			assert.equal(
+				assessMediaAcceptance( evidence, evidence.platform ).success,
+				true
+			);
+		} else {
+			assert.throws( () =>
+				assessMediaAcceptance( evidence, evidence.platform )
+			);
+		}
+	}
+} );
+
+test( 'CLS uses the maximum session window, including exact boundaries', () => {
+	assert.equal(
+		layoutShiftScore( [
+			{ time: 100, value: 0.05 },
+			{ time: 500, value: 0.04 },
+			{ time: 1500, value: 0.08 },
+		] ),
+		0.09
+	);
+	assert.equal(
+		layoutShiftScore(
+			Array.from( { length: 7 }, ( unused, index ) => ( {
+				time: index * 900,
+				value: 0.01,
+			} ) )
+		),
+		0.060000000000000005
+	);
+	assert.throws( () =>
+		layoutShiftScore( [
+			{ time: 2, value: 0.1 },
+			{ time: 1, value: 0.1 },
+		] )
+	);
+} );
+
+test( 'image selection distinguishes undersized sources from avoidable originals', () => {
+	const candidates = [
+		{ url: 'small.jpg', width: 320, height: 240 },
+		{ url: 'large.jpg', width: 1600, height: 1200 },
+	];
+	assert.equal(
+		imageSelection( {
+			url: 'small.jpg',
+			original: 'small.jpg',
+			renderedWidth: 600,
+			candidates: candidates.slice( 0, 1 ),
+		} ).suitable,
+		true
+	);
+	assert.equal(
+		imageSelection( {
+			url: 'small.jpg',
+			original: 'large.jpg',
+			renderedWidth: 600,
+			candidates,
+		} ).suitable,
+		false
+	);
+	assert.equal(
+		imageSelection( {
+			url: 'large.jpg',
+			original: 'large.jpg',
+			renderedWidth: 300,
+			candidates,
+		} ).originalAvoidable,
+		true
+	);
+	assert.throws( () =>
+		imageSelection( { url: 'absent.jpg', renderedWidth: 300, candidates } )
+	);
+} );

@@ -1,0 +1,120 @@
+# Media And Catalog Screening
+
+## Status And Authorization
+
+Design confirmed on 2026-12-14. The manual-only workflow and local harness are
+implemented; no browser/platform pass or release acceptance is claimed.
+Publication and workflow dispatch require separate authorization. Do not run the
+fixture or browser runner against Local. Payment acceptance remains deferred.
+
+The workflow is independent of required Theme Checks. It installs disposable
+WordPress and MySQL, copies runtime theme files from the checked-out revision,
+and uses Chromium through Playwright 1.56.1. It does not install Stripe or submit
+orders. No existing diagnostic exception is extended to this matrix.
+
+## Matrix And Content
+
+- WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.
+- Plugin-free WordPress 6.8 and 7.1.5, each on PHP 7.4 and 8.3.
+- Every job uses 1280 x 900 and 390 x 900, device scale 1, fresh browser contexts,
+  empty cache, blocked service workers, and no artificial network throttling.
+- Record the actual PHP patch, exact loaded WordPress/WooCommerce versions,
+  and the source SHA independently of the browser's reported result.
+
+Each commerce installation expands from 100 to 1000 parent products. Both
+profiles contain 80% simple and 20% variable parents. Variable products have
+four variations, except one product with 20. Variations are counted separately.
+Names, menu order, dates, categories, and existing media remain stable during
+expansion. The gate compares actual listed titles, not just requested URLs.
+The two sampled detail products have separate, fixed categories without other
+members so native random related-product selection cannot change their content
+between profiles. No runtime related-product filter is introduced.
+
+Every parent has a distinct featured attachment and URL. Sampled simple and
+variable detail products have six-image galleries. Locally generated JPEGs use
+1600 x 1600, 1200 x 1800, 1800 x 1200, 320 x 240, and 3200 x 2400 dimensions;
+the transparent PNG is 900 x 1200. Normal WordPress processing supplies additional
+sizes and, where applicable, a scaled full-size image. Original/generated
+dimensions, URLs, and bytes are inventoried, including the unscaled original.
+These synthetic images do not establish photographic quality or real-world
+compression coverage, and are not distributed merchant photography.
+
+Commerce visits home, shop, category, product search, page two of the catalog,
+simple and variable details, populated cart, and checkout without payment.
+Publishing visits an image-bearing posts index, post, and page. Editable Covers
+on the shipped home layout receive imagery without redesigning their structure.
+This creates a disposable saved template solely for media assignment; it is not
+a claim about arbitrary merchant layouts or editor round trips.
+
+## Measurements And Gates
+
+- Observe layout shifts before page scripts execute. Initial observation lasts
+  at least ten seconds after DOM readiness and waits for fonts and visible image
+  loading, with a 30-second deadline. CLS is the maximum session-window score;
+  input-related exclusions cannot substitute for interaction geometry checks.
+- Initial CLS must be <= 0.10. Unintended page-level horizontal overflow must
+  be <= 1 CSS pixel. Document-relative footer, product-summary and product-tab
+  anchors, where present, must move <= 2 CSS pixels. Intentional page scrolling
+  is not treated as movement of document content.
+- Scroll through each route. Detail journeys activate a gallery thumbnail and
+  variable details resolve a variation and verify its image. Wait for visible
+  image decoding and request completion before completing measurements.
+- Record requests and actual response header/body transfer sizes, with totals
+  and image/script/stylesheet/font/data/other breakdowns. Failed or missing size
+  measurements fail; they are not replaced with zero. Cart setup requests happen
+  before the measured navigation and are not part of its resource budget.
+- For matching routes and widths, 1000-parent overhead must be <= the greater
+  of 2 requests or 5% of the 100-parent request count, and <= the greater of
+  32 KiB or 5% of its transferred bytes. Different listing contents fail first.
+  There is no universal absolute byte ceiling, timing promise, or score target.
+- Evaluate current image sources against inventoried candidates and rendered
+  widths at device scale 1. The selection check allows 20% undersampling for
+  native selection/rounding and up to twice the rendered width or the smallest
+  adequate candidate, whichever is larger. An undersized original is not required
+  to supply unavailable pixels. Crops with different aspect ratios are not
+  interchangeable candidates. Avoidable original downloads fail independently.
+- Catalog image requests must correspond to attachments referenced by the page.
+  Native near-viewport loading and gallery prefetch are allowed; no fixed
+  lazy-loading distance is imposed. Route-specific asset summaries still need
+  review for unnecessary fixed overhead that a catalog-growth comparison cannot
+  establish automatically.
+
+Each profile and width must verify both a deleted attachment returning no image
+through the native attachment renderer and an exact unreachable-image URL with
+a real 404 response. The latter keeps declared dimensions and descriptive alt
+text. Only that URL's exact 404 resource error is allowed. Network failures,
+unrelated HTTP errors, other console errors and page errors fail. Merchant file
+repair is outside theme scope; surrounding layout remains subject to the gates.
+
+All PHP phase snapshots must exist, remain append-only, and be empty of
+diagnostics. Setup/screen stderr must be empty; server logs are checked for PHP
+errors. No notice suppression, cron-state workaround, or exception is applied.
+
+## Evidence And Completion
+
+The 14-day artifact includes platform and fixture JSON, partial per-profile
+results, complete results with per-route resource summaries when accepted, PNG
+screenshots, and a diagnostic summary. PNG signatures and viewport widths are
+verified. Private setup/server/PHP logs are not uploaded; the passing diagnostic
+summary records their byte sizes and hashes. No credentials, raw environment
+dumps, authenticated traces, or Local data are included.
+
+The workflow must pass all six jobs at the exact reviewed revision. Then review
+the screenshots for crop/composition, readability, overlap, fault presentation,
+and desktop/mobile behavior, and inspect route-specific asset summaries. Record
+the user's visual confirmation explicitly. Attribute theme/core/plugin findings
+before fixing or proposing an exception. Keep the production task unchecked
+until the evidence and visual confirmation are accepted.
+
+Local regression command, from the theme root:
+
+```sh
+node --test tools/compatibility/media-acceptance.test.cjs
+```
+
+The parser tests read core code without bootstrapping WordPress or its database.
+In this development checkout they locate the enclosing WordPress source; a
+standalone checkout must supply `SCREEN_SITE` pointing to an existing core source
+tree. CI installs its disposable core before running these tests. GD is required
+for in-memory raster verification. Tests create no temporary files and perform
+no browser or provider operations. Syntax/lint/unit checks are not a CI pass.

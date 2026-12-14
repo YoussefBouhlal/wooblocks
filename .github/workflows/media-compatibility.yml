@@ -1,0 +1,138 @@
+name: Media And Catalog Screening
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screen:
+    name: Media (WP ${{ matrix.wordpress }} / PHP ${{ matrix.php }} / WC ${{ matrix.woocommerce }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wordpress: "7.1.5"
+            php: "8.3"
+            woocommerce: "11.0.2"
+          - wordpress: "7.1.5"
+            php: "8.3"
+            woocommerce: "11.3.2"
+          - wordpress: "6.8"
+            php: "7.4"
+            woocommerce: none
+          - wordpress: "6.8"
+            php: "8.3"
+            woocommerce: none
+          - wordpress: "7.1.5"
+            php: "7.4"
+            woocommerce: none
+          - wordpress: "7.1.5"
+            php: "8.3"
+            woocommerce: none
+    env:
+      WP_VERSION: ${{ matrix.wordpress }}
+      SCREEN_PHP_SERIES: ${{ matrix.php }}
+      WC_VERSION: ${{ matrix.woocommerce }}
+      SCREEN_SITE: ${{ github.workspace }}/.cache/media-site
+      SCREEN_OUTPUT: ${{ github.workspace }}/.cache/media-results
+      SCREEN_TOOLS: ${{ github.workspace }}/.cache/media-tools
+      WP_CLI_CACHE_DIR: ${{ github.workspace }}/.cache/wp-cli
+      SCREEN_BASE_URL: http://127.0.0.1:8088
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: wordpress
+          MYSQL_DATABASE: media_screen
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pwordpress"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, gd
+          ini-values: error_reporting=E_ALL, display_errors=Off, log_errors=On, memory_limit=512M
+          tools: wp-cli:2.12.0
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Prepare disposable installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$SCREEN_OUTPUT" "$SCREEN_TOOLS" .cache/media-private
+          exec 2> >(tee .cache/media-private/setup-stderr.log >&2)
+          wp core download --path="$SCREEN_SITE" --version="$WP_VERSION" --skip-content
+          wp config create --path="$SCREEN_SITE" --dbname=media_screen --dbuser=root --dbpass=wordpress --dbhost=127.0.0.1:3306
+          wp config set WP_DEBUG true --raw --path="$SCREEN_SITE"
+          wp config set WP_DEBUG_LOG true --raw --path="$SCREEN_SITE"
+          wp config set WP_DEBUG_DISPLAY false --raw --path="$SCREEN_SITE"
+          wp core install --path="$SCREEN_SITE" --url="$SCREEN_BASE_URL" --title=Screening --admin_user=screen-admin --admin_password=disposable-admin-password --admin_email=admin@example.test --skip-email
+          touch "$SCREEN_SITE/wp-content/debug.log"
+          theme="$SCREEN_SITE/wp-content/themes/wooblocks"
+          mkdir -p "$theme"
+          cp functions.php style.css theme.json "$theme/"
+          cp -R assets parts patterns templates "$theme/"
+          cp "$SCREEN_SITE/wp-content/debug.log" .cache/media-private/php-before-activation.log
+          if [[ "$WC_VERSION" != none ]]; then
+            wp plugin install woocommerce --version="$WC_VERSION" --activate --path="$SCREEN_SITE"
+          fi
+          wp theme activate wooblocks --path="$SCREEN_SITE"
+          cp "$SCREEN_SITE/wp-content/debug.log" .cache/media-private/php-after-activation.log
+          node -e 'const fs=require("node:fs");const {execFileSync}=require("node:child_process");const p={revision:process.env.GITHUB_SHA,wordpress:process.env.WP_VERSION,php:execFileSync("php",["-r","echo PHP_VERSION;"],{encoding:"utf8"}),woocommerce:process.env.WC_VERSION==="none"?null:process.env.WC_VERSION};fs.writeFileSync(process.env.SCREEN_OUTPUT+"/platform.json",JSON.stringify(p,null,2)+"\n")'
+      - name: Validate media contract against installed core
+        run: node --test tools/compatibility/media-acceptance.test.cjs
+      - name: Install pinned browser tooling
+        run: |
+          set -euo pipefail
+          cp tools/compatibility/package.json "$SCREEN_TOOLS/"
+          npm install --prefix "$SCREEN_TOOLS" --package-lock=false
+          "$SCREEN_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise media and catalog profiles
+        env:
+          NODE_PATH: ${{ github.workspace }}/.cache/media-tools/node_modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec 2> >(tee .cache/media-private/screen-stderr.log >&2)
+          PHP_CLI_SERVER_WORKERS=4 wp server --host=127.0.0.1 --port=8088 --path="$SCREEN_SITE" >.cache/media-private/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          profiles=(0)
+          if [[ "$WC_VERSION" != none ]]; then profiles=(100 1000); fi
+          for profile in "${profiles[@]}"; do
+            export SCREEN_MEDIA_PROFILE="$profile"
+            wp eval-file tools/compatibility/media-seed.php --path="$SCREEN_SITE" > "$SCREEN_OUTPUT/fixtures-$profile.json"
+            node tools/compatibility/media-screen.cjs
+          done
+          node tools/compatibility/media-screen.cjs --verify
+      - name: Require complete evidence and strict diagnostics
+        if: always()
+        env:
+          NODE_PATH: ${{ github.workspace }}/.cache/media-tools/node_modules
+        run: |
+          set -euo pipefail
+          if [[ -f "$SCREEN_SITE/wp-content/debug.log" ]]; then
+            cp "$SCREEN_SITE/wp-content/debug.log" .cache/media-private/php-final.log
+          fi
+          node tools/compatibility/media-diagnostics.cjs
+      - name: Preserve synthetic evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: media-wp-${{ matrix.wordpress }}-php-${{ matrix.php }}-wc-${{ matrix.woocommerce }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ github.workspace }}/.cache/media-results/*.json
+            ${{ github.workspace }}/.cache/media-results/*.png
+          if-no-files-found: error
+          retention-days: 14
