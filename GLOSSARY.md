@@ -124,6 +124,18 @@ _Avoid_: Cart
 The outcome shown to the customer after an order is placed. It is not, by itself, proof that payment has settled.
 _Avoid_: Payment receipt
 
+**Payment attempt**:
+A shopper's attempt to pay for an order, distinct from the order itself. An unsuccessful attempt can be followed by another attempt without implying a new purchase.
+_Avoid_: Order, successful payment
+
+**Declined payment**:
+A payment attempt rejected by the payment provider, distinct from a shopper choosing to stop authentication.
+_Avoid_: Shopper-cancelled payment, cancelled order
+
+**Shopper-cancelled payment**:
+A payment attempt whose authentication the shopper explicitly exits before completion. This does not by itself determine the order's status.
+_Avoid_: Declined payment, cancelled order
+
 **Customer account**:
 A shopper's registered identity with the store and its associated orders, addresses, and account details, distinct from an administrator account or a guest cart.
 _Avoid_: Administrator account, guest session

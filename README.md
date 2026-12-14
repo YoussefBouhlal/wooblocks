@@ -106,6 +106,18 @@ The source's newsletter, wishlist, quick view, recently viewed products, and ani
 
 ## Validation And Launch Checks
 
+### Sandbox Order Acceptance
+
+A separate, manual-only sandbox order workflow is implemented; it has
+not established a live provider, browser, or compatibility pass. Its explicit
+matrix, credential boundaries, transaction checks, manual acceptance requirements,
+and exclusions are documented in
+[tools/compatibility/ORDER-ACCEPTANCE.md](tools/compatibility/ORDER-ACCEPTANCE.md).
+Local synthetic tests are not completed-order evidence. Existing cart/account
+screens still create no orders, and their historical results and exact-version
+diagnostic exceptions are unchanged. Secret setup and dispatch require separate
+authorization; no Local store changes are part of this scope.
+
 ### Fresh-Installation Checkpoint
 
 Both manual compatibility workflows now require a checkpoint immediately after
