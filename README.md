@@ -141,6 +141,16 @@ and dispatch need separate approval; the Local store remains untouched.
 Run focused boundary and workflow-order tests with
 `node --test tools/compatibility/fresh-install.test.cjs`.
 
+### Media And Catalog Screening
+
+The separate manual-only **Media And Catalog Screening** workflow tests generated
+images, 100/1000-parent commerce catalogs, and plugin-free publishing content.
+Its matrix, fixture profiles, layout/resource limits, evidence policy, and manual
+completion gate are documented in [MEDIA-ACCEPTANCE.md](tools/compatibility/MEDIA-ACCEPTANCE.md).
+Local implementation and regression checks do not establish browser/platform
+acceptance. Publication and dispatch require separate authorization; Local and
+deferred payment acceptance remain untouched.
+
 ### Publishing Compatibility Screening
 
 The manual-only **Publishing Compatibility Screening** workflow is separate from

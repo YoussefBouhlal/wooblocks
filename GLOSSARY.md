@@ -44,6 +44,10 @@ _Avoid_: Commerce certification, full compatibility audit
 Material distributed with WooBlocks, including its code, layouts, fonts, and screenshot. Merchant uploads, separately installed WordPress or WooCommerce assets, and development-only dependencies are not bundled resources.
 _Avoid_: Merchant media, installed dependency, development tooling
 
+**Merchant media**:
+Images and other media supplied by the merchant for their site's products, editorial sections, or publishing content, distinct from resources distributed with WooBlocks.
+_Avoid_: Bundled resource, theme photography
+
 **Shipped template**:
 A page layout supplied by WooBlocks before a merchant customizes it.
 _Avoid_: Saved template, merchant layout
