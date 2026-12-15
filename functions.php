@@ -12,7 +12,12 @@ defined( 'ABSPATH' ) || exit;
  */
 function wooblocks_setup() {
 	load_theme_textdomain( 'wooblocks', get_template_directory() . '/languages' );
-	add_theme_support( 'woocommerce' );
+	add_theme_support(
+		'woocommerce',
+		array(
+			'gallery_thumbnail_image_width' => 150,
+		)
+	);
 	add_theme_support( 'wc-product-gallery-zoom' );
 	add_theme_support( 'wc-product-gallery-lightbox' );
 	add_theme_support( 'wc-product-gallery-slider' );

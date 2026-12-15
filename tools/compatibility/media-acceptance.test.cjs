@@ -433,15 +433,21 @@ test( 'local transfer evidence cannot disguise HTTP resources or fabricated byte
 	}
 } );
 
-function runFixtureHelper( name, script, phpArgs = [] ) {
+function runFixtureHelper(
+	name,
+	script,
+	phpArgs = [],
+	source = 'media-seed.php'
+) {
 	const extract = `
-		$tokens = token_get_all(file_get_contents($argv[1]));
+		$screen_extract = static function ($path, $name) {
+		$tokens = token_get_all(file_get_contents($path));
 		$definition = ''; $record = false; $opened = false; $depth = 0;
 		foreach ($tokens as $index => $token) {
 			if (is_array($token) && T_FUNCTION === $token[0]) {
 				$next = $index + 1;
 				while (is_array($tokens[$next]) && T_WHITESPACE === $tokens[$next][0]) { ++$next; }
-				$record = is_array($tokens[$next]) && $argv[3] === $tokens[$next][1];
+				$record = is_array($tokens[$next]) && $name === $tokens[$next][1];
 			}
 			if (!$record) { continue; }
 			$definition .= is_array($token) ? $token[1] : $token;
@@ -450,7 +456,9 @@ function runFixtureHelper( name, script, phpArgs = [] ) {
 			if ($opened && 0 === $depth) { break; }
 		}
 		if (!$opened || 0 !== $depth) { throw new RuntimeException('Missing fixture helper'); }
-		eval($definition);
+		return $definition;
+		};
+		eval($screen_extract($argv[1], $argv[3]));
 	`;
 	const result = spawnSync(
 		'php',
@@ -458,7 +466,7 @@ function runFixtureHelper( name, script, phpArgs = [] ) {
 			...phpArgs,
 			'-r',
 			extract + script,
-			join( __dirname, 'media-seed.php' ),
+			join( __dirname, source ),
 			process.env.SCREEN_SITE || join( __dirname, '../../../../..' ),
 			name,
 		],
@@ -468,6 +476,62 @@ function runFixtureHelper( name, script, phpArgs = [] ) {
 	assert.equal( result.stderr, '' );
 	assert.equal( result.stdout, 'PASS' );
 }
+
+test(
+	'theme gallery thumbnails cover native desktop cells and retain WooCommerce filters',
+	{
+		skip: ! require( 'node:fs' ).existsSync(
+			join(
+				process.env.SCREEN_SITE || join( __dirname, '../../../../..' ),
+				'wp-content/plugins/woocommerce/includes/wc-core-functions.php'
+			)
+		),
+	},
+	() => {
+		runFixtureHelper(
+			'wooblocks_setup',
+			`
+		define('ABSPATH', $argv[2] . '/');
+		require ABSPATH . 'wp-includes/plugin.php';
+		function get_template_directory() { return ''; }
+		function load_theme_textdomain() {}
+		function add_editor_style() {}
+		function remove_theme_support() {}
+		function add_theme_support($name, $args = true) { $GLOBALS['screen_support'][$name] = array($args); }
+		function get_theme_support($name) { return $GLOBALS['screen_support'][$name] ?? false; }
+		function is_customize_preview() { return false; }
+		function wp_cache_get() { return false; }
+		function wp_cache_set() { return true; }
+		function absint($value) { return abs((int) $value); }
+		foreach (array('wc_get_theme_support', 'wc_get_image_size') as $name) {
+			eval($screen_extract(ABSPATH . 'wp-content/plugins/woocommerce/includes/wc-core-functions.php', $name));
+		}
+		wooblocks_setup();
+		$size = wc_get_image_size('gallery_thumbnail');
+		if (array('width' => 150, 'height' => 150, 'crop' => 1) !== $size) { throw new RuntimeException('Native gallery thumbnail does not cover the 148.8px desktop cell'); }
+		add_filter('woocommerce_get_image_size_gallery_thumbnail', function($size) { $size['width'] = 180; return $size; });
+		if (180 !== wc_get_image_size('gallery_thumbnail')['width']) { throw new RuntimeException('WooCommerce size filter was bypassed'); }
+		echo 'PASS';
+	`,
+			[],
+			'../../functions.php'
+		);
+		for ( const renderedWidth of [ 148.796875, 87.5 ] ) {
+			assert.equal(
+				imageSelection( {
+					url: 'thumbnail',
+					original: 'full',
+					renderedWidth,
+					candidates: [
+						{ url: 'thumbnail', width: 150, height: 150 },
+						{ url: 'full', width: 1600, height: 1600 },
+					],
+				} ).suitable,
+				true
+			);
+		}
+	}
+);
 
 test( 'fixture Cover assignment round trips through the real WordPress parser', () => {
 	runFixtureHelper(
