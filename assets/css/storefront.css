@@ -295,6 +295,10 @@ body {
 	max-width: 100%;
 }
 
+.wp-block-post-comments-form :where(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]), textarea) {
+	line-height: inherit;
+}
+
 :where(.woocommerce, .wc-block-components-form, .wc-block-mini-cart__drawer, .wp-block-post-comments-form, .wp-block-search) :where(input, textarea)::placeholder {
 	color: var(--wp--preset--color--midnight);
 	opacity: 1;
