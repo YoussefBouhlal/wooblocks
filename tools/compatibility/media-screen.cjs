@@ -216,6 +216,19 @@ async function runProfile( output, profile ) {
 				const expectedFailures = [];
 				const pending = new Set();
 				const inFlight = new Set();
+				const documentResponses = [];
+				let domContentLoaded = false;
+				page.on( 'domcontentloaded', () => {
+					domContentLoaded = true;
+				} );
+				page.on( 'response', ( response ) => {
+					if ( response.request().resourceType() === 'document' ) {
+						documentResponses.push( {
+							url: response.url(),
+							status: response.status(),
+						} );
+					}
+				} );
 				page.on( 'request', ( request ) => inFlight.add( request ) );
 				function track( promise ) {
 					pending.add( promise );
@@ -280,10 +293,29 @@ async function runProfile( output, profile ) {
 						} )()
 					)
 				);
-				const response = await page.goto(
-					fixture.routes[ visit.route ],
-					{ waitUntil: 'domcontentloaded' }
-				);
+				const navigationStarted = Date.now();
+				let response;
+				try {
+					response = await page.goto( fixture.routes[ visit.route ], {
+						waitUntil: 'domcontentloaded',
+					} );
+				} catch ( error ) {
+					evidence.failedVisit = {
+						...visit,
+						url: fixture.routes[ visit.route ],
+						phase: 'navigation',
+						elapsedMs: Date.now() - navigationStarted,
+						domContentLoaded,
+						documentResponses: [ ...documentResponses ],
+						inFlight: [ ...inFlight ].map( ( request ) => ( {
+							url: request.url(),
+							type: request.resourceType(),
+						} ) ),
+						resources: [ ...requests ],
+						unexpectedFailures: [ ...failures ],
+					};
+					throw error;
+				}
 				assert.equal( response.status(), 200 );
 				await expect( page.locator( 'main' ).first() ).toBeVisible();
 				if ( [ 'cart', 'checkout' ].includes( visit.route ) ) {

@@ -119,6 +119,42 @@ requires new screening evidence; the existing artifacts cannot supply fields
 that were never collected. Publication, merge, and fresh workflow dispatch
 remain separately authorized operations. No Local data is accessed or changed.
 
+### PR #38 Screening And Local Navigation Diagnostics
+
+PR #38 merged as `9562e8483de401f7f065e1d829a10eb457807f0a` after all 14
+automatic checks passed. Authorized run `49501554617` screened that verified
+revision and failed all six jobs; all six contract stages passed. Both commerce
+jobs completed both catalog profiles and recorded distinct Shop/page-two
+products at both widths, with zero recorded HTTP resource failures. Image and
+anchor gates still fail. Both PHP 8.3 publishing jobs completed six visits;
+both PHP 7.4 publishing jobs completed only desktop index/post before a
+30000ms page-navigation timeout waiting for DOMContentLoaded. In total, 88 of
+96 planned visits completed. No platform, diagnostic, asset, or visual
+acceptance is established.
+
+The timed-out visit previously retained its error but lost its network progress
+when the browser context closed. A local failure-only `failedVisit` checkpoint
+now retains the route/profile/width, target URL, elapsed navigation time,
+DOMContentLoaded event state, observed document response URLs/statuses,
+outstanding request URLs/types, completed resource measurements, and recorded
+request failures before cleanup. It contains no headers, cookies, response
+bodies, environment dumps, or private server logs. It is a partial snapshot:
+unfinished measurements need not be present, and document responses can
+include redirects or subframes. It is not a completed visit or resource budget.
+
+A database-free in-memory test executes the actual collector with controlled
+navigation failures before headers, after HTTP 200 headers, and after document
+completion. The original code lost the checkpoint; the corrected code preserves
+each state, rethrows the same error, closes context/browser, keeps success false,
+and does not count the failed visit. Cleanup abort events cannot alter the
+snapshot. All 46 local media contract tests and scoped JavaScript lint pass.
+No timeout, retry, server-worker setting, or acceptance rule changed.
+
+This correction preserves evidence; it does not reproduce or fix the underlying
+PHP 7.4 server/browser stall. The old artifacts cannot distinguish those causes.
+The checkpoint is local and uncommitted and has not been screened in CI;
+publication and another screen require separate authorization.
+
 ## Matrix And Content
 
 - WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.

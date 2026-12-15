@@ -17,6 +17,131 @@ const {
 	installObserver,
 } = require( './media-screen.cjs' );
 
+test( 'navigation timeouts retain response progress and pending requests before cleanup', async () => {
+	for ( const [ receivedHeaders, finished ] of [
+		[ false, false ],
+		[ true, false ],
+		[ true, true ],
+	] ) {
+		const handlers = {};
+		const url = 'http://127.0.0.1:8088/?page_id=12';
+		const timeout = new Error( 'page.goto: Timeout 30000ms exceeded' );
+		const response = {
+			request: () => request,
+			url: () => url,
+			status: () => 200,
+			ok: () => true,
+		};
+		const request = {
+			url: () => url,
+			resourceType: () => 'document',
+			failure: () => ( { errorText: 'net::ERR_ABORTED' } ),
+			response: async () => response,
+			sizes: async () => ( {
+				responseBodySize: 100,
+				responseHeadersSize: 20,
+			} ),
+		};
+		let written;
+		let contextClosed = false;
+		let browserClosed = false;
+		const context = {
+			addInitScript: async () => {},
+			newPage: async () => ( {
+				on: ( event, handler ) => {
+					handlers[ event ] = handler;
+				},
+				goto: async () => {
+					handlers.request( request );
+					if ( receivedHeaders ) {
+						handlers.response?.( response );
+					}
+					if ( finished ) {
+						handlers.requestfinished( request );
+						await new Promise( setImmediate );
+					}
+					throw timeout;
+				},
+			} ),
+			close: async () => {
+				contextClosed = true;
+				if ( ! finished ) {
+					handlers.requestfailed( request );
+				}
+			},
+		};
+		const source = require( 'node:fs' ).readFileSync(
+			join( __dirname, 'media-screen.cjs' ),
+			'utf8'
+		);
+		const scope = {
+			URL,
+			module: { exports: {} },
+			process: { env: { GITHUB_SHA: 'a'.repeat( 40 ) } },
+			require: ( name ) => {
+				if ( name === 'node:fs' ) {
+					return {
+						readFileSync: () =>
+							JSON.stringify( {
+								count: 0,
+								platform: {
+									revision: 'a'.repeat( 40 ),
+									woocommerce: null,
+								},
+								routes: { index: url },
+							} ),
+						writeFileSync: ( path, content ) => {
+							written = JSON.parse( content );
+						},
+					};
+				}
+				if ( name === '@playwright/test' ) {
+					return {
+						chromium: {
+							launch: async () => ( {
+								newContext: async () => context,
+								close: async () => {
+									browserClosed = true;
+								},
+							} ),
+						},
+					};
+				}
+				return require( name );
+			},
+		};
+		require( 'node:vm' ).runInNewContext(
+			source + '\nmodule.exports.runProfile = runProfile;',
+			scope
+		);
+		await assert.rejects(
+			scope.module.exports.runProfile( '.', 0 ),
+			( error ) => error === timeout
+		);
+		assert.equal( contextClosed, true );
+		assert.equal( browserClosed, true );
+		assert.equal( written.success, false );
+		assert.deepEqual( written.visits, [] );
+		assert.equal( written.failedVisit.route, 'index' );
+		assert.equal( written.failedVisit.phase, 'navigation' );
+		assert.equal( written.failedVisit.domContentLoaded, false );
+		assert.deepEqual(
+			written.failedVisit.documentResponses,
+			receivedHeaders ? [ { url, status: 200 } ] : []
+		);
+		assert.deepEqual(
+			written.failedVisit.inFlight,
+			finished ? [] : [ { url, type: 'document' } ]
+		);
+		assert.deepEqual( written.failedVisit.unexpectedFailures, [] );
+		assert.equal(
+			written.failedVisit.resources.length,
+			Number( finished )
+		);
+		assert.ok( written.failedVisit.elapsedMs >= 0 );
+	}
+} );
+
 test( 'anchor evidence records peak timing without resetting its initial baseline', () => {
 	let top = 100;
 	let now = 0;
