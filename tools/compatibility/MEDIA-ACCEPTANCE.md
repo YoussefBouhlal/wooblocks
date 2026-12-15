@@ -155,6 +155,41 @@ PHP 7.4 server/browser stall. The old artifacts cannot distinguish those causes.
 The checkpoint is local and uncommitted and has not been screened in CI;
 publication and another screen require separate authorization.
 
+### Local Thumbnail Source-Size Correction
+
+PR #39 subsequently merged as `1df5cf0711561a1569fbfcad230bfaffd64117bb`.
+Run `49509397476` collected all 96 visits but failed all six jobs on image or
+anchor gates. The prior PHP 7.4 navigation timeout did not recur; its cause
+remains unresolved. Each commerce profile retained eight unsuitable gallery-slide
+and fifteen unsuitable thumbnail measurements. Collection is not acceptance.
+
+A synthetic browser probe using installed WooCommerce CSS and FlexSlider
+reproduces the native quarter-width thumbnail cells: 148.796875px in a
+595.1875px gallery and 87.5px in a 350px gallery. Native WooCommerce defaults
+gallery thumbnail sources to 100px when the theme supplies no width. A 100px
+source rendered at 148.796875px fails the existing undersampling rule. The local
+theme setup now declares `gallery_thumbnail_image_width` as 150 through native
+WooCommerce theme support; it does not change thumbnail layout or bypass native
+filters. A browser probe with synthetic 150px sources retains the same cell
+geometry without horizontal overflow. This is not a rendered-store matrix pass.
+
+The regression token-extracts the actual theme setup and installed native
+WooCommerce size/theme-support functions, uses real WordPress filters, checks
+150px square cropping and filter overrides, and verifies suitability at both
+measured widths. It failed on the original declaration and passes with the
+correction. The native integration test is skipped when WooCommerce is absent;
+commerce CI will exercise the installed pinned release. All 47 local media
+tests, JavaScript lint, PHP syntax, WPCS, and whitespace checks pass.
+
+The probe with CSS already loaded does not reproduce the large early anchor
+changes; that remains a separate investigation. This change does not establish
+that cached oversized thumbnails or gallery-slide measurements will pass. No
+gate, image inclusion rule, upload, stored setting, or media file is changed.
+The declaration itself does not regenerate existing uploads; availability of
+the requested size on existing merchant media remains a native processing
+concern. The correction is local and uncommitted, with no new CI, visual, or
+release acceptance. Publication and fresh screening require separate approval.
+
 ## Matrix And Content
 
 - WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.
