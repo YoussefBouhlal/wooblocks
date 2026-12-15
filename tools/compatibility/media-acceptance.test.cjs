@@ -10,7 +10,163 @@ const {
 const { spawnSync } = require( 'node:child_process' );
 const { join } = require( 'node:path' );
 const { assessMediaDiagnostics } = require( './media-diagnostics.cjs' );
-const { measureResource, galleryImageSource } = require( './media-screen.cjs' );
+const {
+	measureResource,
+	galleryImageSource,
+	imageGeometry,
+	installObserver,
+} = require( './media-screen.cjs' );
+
+test( 'anchor evidence records peak timing without resetting its initial baseline', () => {
+	let top = 100;
+	let now = 0;
+	let frame;
+	let ready;
+	const scope = {
+		performance: { now: () => now },
+		innerWidth: 1280,
+		scrollY: 0,
+		requestAnimationFrame: ( callback ) => {
+			frame = callback;
+		},
+		PerformanceObserver: class {
+			observe() {}
+		},
+		document: {
+			documentElement: { scrollWidth: 1280 },
+			fonts: { status: 'loading' },
+			readyState: 'interactive',
+			images: [ { complete: false } ],
+			querySelector: ( selector ) =>
+				selector === 'footer'
+					? { getBoundingClientRect: () => ( { top } ) }
+					: null,
+			addEventListener: ( event, callback ) => {
+				ready = callback;
+			},
+		},
+	};
+	require( 'node:vm' ).runInNewContext(
+		`(${ installObserver.toString() })()`,
+		scope
+	);
+	ready();
+	top = 111;
+	now = 250;
+	frame();
+	const anchor = scope.__mediaScreen.anchors[ 0 ];
+	assert.equal( anchor.top, 100 );
+	assert.equal( anchor.delta, 11 );
+	assert.equal( anchor.peak.elapsedMs, 250 );
+	assert.equal( anchor.peak.fontStatus, 'loading' );
+	assert.equal( anchor.peak.pendingImages, 1 );
+	assert.equal( anchor.peak.galleryReady, false );
+	top = 105;
+	now = 500;
+	frame();
+	assert.equal( anchor.delta, 11 );
+	assert.equal( anchor.peak.elapsedMs, 250 );
+} );
+
+test( 'image geometry retains attribution without excluding inactive gallery images', () => {
+	const image = ( role, active = false ) => ( {
+		currentSrc: 'http://screen.test/gallery.jpg',
+		naturalWidth: 1800,
+		naturalHeight: 1200,
+		complete: true,
+		classList: { contains: ( name ) => role === name },
+		getAttribute: ( name ) =>
+			( { sizes: '100vw', srcset: 'gallery.jpg 1800w' } )[ name ] || null,
+		hasAttribute: () => false,
+		getBoundingClientRect: () => ( {
+			width: 595,
+			height: 397,
+			top: 100,
+			left: active ? 20 : -600,
+		} ),
+		closest: ( selector ) => {
+			if ( selector === '.flex-control-thumbs' ) {
+				return role === 'thumbnail' ? {} : null;
+			}
+			return role === 'slide'
+				? { classList: { contains: () => active } }
+				: null;
+		},
+	} );
+	const measurements = imageGeometry( [
+		image( 'slide' ),
+		image( 'slide', true ),
+		image( 'thumbnail' ),
+		image( 'zoomImg' ),
+		image( 'content' ),
+	] );
+	assert.equal( measurements.length, 5 );
+	assert.deepEqual(
+		measurements.map( ( entry ) => entry.context.role ),
+		[
+			'gallery-slide',
+			'gallery-slide',
+			'gallery-thumbnail',
+			'zoom',
+			'content',
+		]
+	);
+	assert.equal( measurements[ 0 ].context.activeSlide, false );
+	assert.equal( measurements[ 1 ].context.activeSlide, true );
+	assert.equal( measurements[ 0 ].renderedWidth, 595 );
+	assert.equal( measurements[ 0 ].context.naturalWidth, 1800 );
+	assert.equal( measurements[ 0 ].context.sizes, '100vw' );
+	assert.equal( measurements[ 0 ].context.srcset, 'gallery.jpg 1800w' );
+	assert.equal( measurements[ 0 ].context.left, -600 );
+	assert.equal(
+		imageGeometry( [ { ...image( 'content' ), hasAttribute: () => true } ] )
+			.length,
+		0
+	);
+} );
+
+test( 'catalog seed routes use the product archive and preserve page two', () => {
+	const result = spawnSync(
+		'php',
+		[
+			'-r',
+			`
+			function wc_get_page_permalink($page) { return 'http://screen.test/?page_id=5'; }
+			function get_post_type_archive_link($type) { return 'http://screen.test/?post_type=' . $type; }
+			function add_query_arg($key, $value, $url) {
+				parse_str(parse_url($url, PHP_URL_QUERY) ?? '', $query);
+				$query[$key] = $value;
+				return 'http://screen.test/?' . http_build_query($query);
+			}
+			$tokens = token_get_all(file_get_contents($argv[1]));
+			$wooblocks_state = array('routes' => array());
+			foreach ($tokens as $index => $token) {
+				if (!is_array($token) || T_VARIABLE !== $token[0] || '$wooblocks_state' !== $token[1]) { continue; }
+				$statement = '';
+				for (; $index < count($tokens); ++$index) {
+					$part = $tokens[$index];
+					if (is_array($part) && in_array($part[0], array(T_WHITESPACE, T_COMMENT, T_DOC_COMMENT), true)) { continue; }
+					$statement .= is_array($part) ? $part[1] : $part;
+					if (';' === $part) { break; }
+				}
+				foreach (array('shop', 'catalog-page') as $route) {
+					$prefix = '$wooblocks_state' . "['routes']['" . $route . "']=";
+					if (0 === strpos($statement, $prefix)) { eval($statement); }
+				}
+			}
+			echo json_encode($wooblocks_state['routes']);
+			`,
+			join( __dirname, 'media-seed.php' ),
+		],
+		{ encoding: 'utf8' }
+	);
+	assert.equal( result.status, 0, result.stdout + result.stderr );
+	assert.equal( result.stderr, '' );
+	assert.deepEqual( JSON.parse( result.stdout ), {
+		shop: 'http://screen.test/?post_type=product',
+		'catalog-page': 'http://screen.test/?post_type=product&paged=2',
+	} );
+} );
 
 test( 'variation evidence reads the active gallery slide rather than the first image', () => {
 	const slide = ( source, active ) => ( {
@@ -493,13 +649,34 @@ function fixture( commerce = true ) {
 				{ kind: 'missing', verified: true },
 				{ kind: 'unreachable', verified: true },
 			],
-			content: [ 'Media item 0000' ],
+			content: [
+				visit.route === 'catalog-page'
+					? 'Media item 0016'
+					: 'Media item 0000',
+			],
 			unexpectedFailures: [],
 			unrelatedImages: [],
 			screenshot: `media-${ visit.profile }-${ visit.width }-${ visit.route }.png`,
 		} ) ),
 	};
 }
+
+test( 'catalog page two cannot repeat products from the first page', () => {
+	for ( const partial of [ false, true ] ) {
+		const evidence = fixture();
+		for ( const visit of evidence.visits ) {
+			if ( visit.route === 'catalog-page' ) {
+				visit.content = partial
+					? [ 'Media item 0016', 'Media item 0000' ]
+					: [ 'Media item 0000' ];
+			}
+		}
+		assert.throws(
+			() => assessMediaAcceptance( evidence, evidence.platform ),
+			/Page two repeats first-page products/
+		);
+	}
+} );
 
 test( 'accepts complete commerce and publishing evidence at exact limits', () => {
 	for ( const commerce of [ true, false ] ) {

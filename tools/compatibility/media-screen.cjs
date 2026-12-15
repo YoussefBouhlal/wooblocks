@@ -51,6 +51,48 @@ function galleryImageSource( slides ) {
 	return selected?.querySelector( 'img' )?.currentSrc || '';
 }
 
+function imageGeometry( images ) {
+	return images
+		.filter(
+			( image ) =>
+				image.currentSrc &&
+				image.getBoundingClientRect().width > 0 &&
+				! image.hasAttribute( 'data-screen-unreachable' )
+		)
+		.map( ( image ) => {
+			const box = image.getBoundingClientRect();
+			const slide = image.closest(
+				'.woocommerce-product-gallery__image'
+			);
+			let role = 'content';
+			if ( image.classList.contains( 'zoomImg' ) ) {
+				role = 'zoom';
+			} else if ( image.closest( '.flex-control-thumbs' ) ) {
+				role = 'gallery-thumbnail';
+			} else if ( slide ) {
+				role = 'gallery-slide';
+			}
+			return {
+				url: image.currentSrc,
+				renderedWidth: box.width,
+				context: {
+					role,
+					activeSlide: slide
+						? slide.classList.contains( 'flex-active-slide' )
+						: null,
+					sizes: image.getAttribute( 'sizes' ),
+					srcset: image.getAttribute( 'srcset' ),
+					naturalWidth: image.naturalWidth,
+					naturalHeight: image.naturalHeight,
+					complete: image.complete,
+					height: box.height,
+					top: box.top,
+					left: box.left,
+				},
+			};
+		} );
+}
+
 function installObserver() {
 	const state = {
 		shifts: [],
@@ -78,14 +120,25 @@ function installObserver() {
 		for ( const anchor of state.anchors ) {
 			const node = document.querySelector( anchor.selector );
 			if ( node ) {
-				anchor.delta = Math.max(
-					anchor.delta,
-					Math.abs(
-						node.getBoundingClientRect().top +
-							globalThis.scrollY -
-							anchor.top
-					)
+				const delta = Math.abs(
+					node.getBoundingClientRect().top +
+						globalThis.scrollY -
+						anchor.top
 				);
+				if ( delta > anchor.delta ) {
+					anchor.delta = delta;
+					anchor.peak = {
+						elapsedMs: performance.now() - state.start,
+						fontStatus: document.fonts.status,
+						readyState: document.readyState,
+						pendingImages: Array.from( document.images ).filter(
+							( image ) => ! image.complete
+						).length,
+						galleryReady: Boolean(
+							document.querySelector( '.flex-viewport' )
+						),
+					};
+				}
 			}
 		}
 		globalThis.requestAnimationFrame( frame );
@@ -276,6 +329,9 @@ async function runProfile( output, profile ) {
 					};
 				} );
 				initial.cls = layoutShiftScore( initial.shifts );
+				initial.initialImages = await page
+					.locator( 'img' )
+					.evaluateAll( imageGeometry );
 				const actions = [ 'scroll' ];
 				await page.evaluate( async () => {
 					for (
@@ -357,21 +413,8 @@ async function runProfile( output, profile ) {
 				const geometry = await page.evaluate( () => ( {
 					overflow: globalThis.__mediaScreen.maxOverflow,
 					anchors: globalThis.__mediaScreen.anchors.map(
-						( { name, delta } ) => ( { name, delta } )
+						( { name, delta, peak } ) => ( { name, delta, peak } )
 					),
-					images: Array.from( document.images )
-						.filter(
-							( image ) =>
-								image.currentSrc &&
-								image.getBoundingClientRect().width > 0 &&
-								! image.hasAttribute(
-									'data-screen-unreachable'
-								)
-						)
-						.map( ( image ) => ( {
-							url: image.currentSrc,
-							renderedWidth: image.getBoundingClientRect().width,
-						} ) ),
 					references: Array.from( document.images )
 						.flatMap( ( image ) => [
 							image.currentSrc,
@@ -386,6 +429,9 @@ async function runProfile( output, profile ) {
 						] )
 						.filter( Boolean ),
 				} ) );
+				geometry.images = await page
+					.locator( 'img' )
+					.evaluateAll( imageGeometry );
 				const content = await page
 					.locator(
 						'.wp-block-woocommerce-product-template .wp-block-post-title a, .products .woocommerce-loop-product__title'
@@ -550,7 +596,12 @@ async function main() {
 	}
 }
 
-module.exports = { measureResource, galleryImageSource };
+module.exports = {
+	measureResource,
+	galleryImageSource,
+	imageGeometry,
+	installObserver,
+};
 
 if ( require.main === module ) {
 	main().catch( ( error ) => {

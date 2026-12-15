@@ -54,6 +54,71 @@ WordPress and MySQL, copies runtime theme files from the checked-out revision,
 and uses Chromium through Playwright 1.56.1. It does not install Stripe or submit
 orders. No existing diagnostic exception is extended to this matrix.
 
+### Latest Screening And Local Catalog Correction
+
+PR #37 merged as `cb4d52553e048c13dabd37e43bdb08eaf325f806`.
+Run `49331556428` screened that exact revision and failed all six jobs. All 96
+planned collection visits completed, with zero recorded horizontal overflow,
+valid transfer sizes, completed variation actions, and exact injected 404
+evidence. Collection completion is not route or platform acceptance. Image
+suitability and anchor movement still fail; independent clean diagnostics,
+resource-growth acceptance, asset-overhead review, and visual acceptance remain
+unestablished.
+
+Further inspection of the WooCommerce 11.0.2 synthetic artifact shows that Shop
+and the supposed later catalog page both redirect to `?post_type=product` with
+HTTP 200. The Shop-page redirect discards `paged=2`. Their 16-product listings
+are identical at both widths and both catalog sizes. Thus these completed
+visits did not establish later-page coverage. Merely accepting their HTTP 302
+responses would hide that fixture defect.
+
+The local seed now builds both catalog routes from the native product archive
+link and adds `paged=2` to that archive for page two. A source-backed regression
+evaluates the actual seed assignments without database access. The acceptance
+gate additionally rejects page-two listings containing first-page products at
+the same profile and viewport. The deterministic fixture uses unique product
+names and stable sorting. Both regressions failed before their corresponding
+corrections; all 43 local media contract tests then passed. HTTP failure rules,
+request/byte accounting, and layout/image thresholds are unchanged.
+
+These local corrections have not been published or screened in CI. They do not
+establish correct native pagination on any matrix platform; a fresh exact-SHA
+screen must exercise the corrected routes and the stronger listing gate.
+
+### Attribution Evidence Added Locally On 2026-12-15
+
+In-memory replay through the actual image-selection helper reproduces all 23
+unsuitable-image entries in the WooCommerce 11.0.2 baseline profile. The selected
+URLs have unambiguous inventory dimensions; duplicate candidate URLs do not
+explain these failures. Examples include 1800px imagery rendered at about 595px,
+600px square sources rendered at about 149px or 88px, and 100px thumbnails
+rendered at about 149px. These observations alone do not attribute the failures
+to the theme, native gallery behavior, or collector semantics.
+
+The previous artifacts do not retain DOM roles, responsive-source hints, or
+anchor peak timing. The local collector now records image context at the settled
+initial checkpoint before interactions and at the existing final checkpoint:
+gallery slide/thumbnail, zoom or content role; active-slide marker; sizes and
+srcset attributes; natural dimensions; completion state; and rendered geometry.
+The initial checkpoint remains after the ten-second settling wait, not before
+image selection or gallery initialization. These snapshots cannot reconstruct
+an earlier browser source-selection decision. Inactive and offscreen gallery
+images are still included under the original nonzero-width rule.
+
+Anchor evidence now records elapsed time, font/loading state, pending-image
+count, and presence of the native gallery viewport when displacement reaches a
+new maximum. These are diagnostic correlations, not proof of causality. The
+DOMContentLoaded baseline, maximum-displacement calculation, two-pixel limit,
+CLS collection, and image-selection/original-download rules remain unchanged.
+Focused tests exercise the actual image collector and observer, including
+preservation of the original anchor baseline and maximum. All 45 local media
+contract tests and scoped JavaScript lint pass.
+
+No browser/platform pass is claimed for these additions. Further attribution
+requires new screening evidence; the existing artifacts cannot supply fields
+that were never collected. Publication, merge, and fresh workflow dispatch
+remain separately authorized operations. No Local data is accessed or changed.
+
 ## Matrix And Content
 
 - WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.
