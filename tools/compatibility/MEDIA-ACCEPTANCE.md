@@ -190,6 +190,45 @@ the requested size on existing merchant media remains a native processing
 concern. The correction is local and uncommitted, with no new CI, visual, or
 release acceptance. Publication and fresh screening require separate approval.
 
+### Local Comment-Control Font Stability Correction
+
+PR #40 subsequently merged as `e693aaf03ca7a2becb35ed70f56300f49d621646`.
+Run `49516952782` completed all 96 visits but failed all six jobs first on
+anchor movement. Thumbnail violations fell from fifteen to six per commerce
+profile; gallery-slide, remaining thumbnail, and publishing findings persist.
+No complete media acceptance is established.
+
+The publishing artifact records 11px post-footer movement while fonts and an
+image are loading. The post template includes a comment form, unlike the page
+template. Installed core comment-form CSS inherits the font family but leaves
+text-control line-height at `normal`. A controlled browser probe uses the actual
+core and theme styles, an eight-row textarea and three text inputs, then loads
+the bundled Archivo font after the initial measurement. With no images, gallery,
+or late stylesheet in the probe, the controls shrink and the footer moves
+16.5px. This reproduces a font-dependent sizing mechanism, not the exact 11px
+CI measurement or its proven cause.
+
+The local stylesheet now gives only comment-form text inputs and textareas
+`line-height: inherit`, using the explicit body line-height instead of native
+font-dependent metrics. No fixed heights, resize restrictions, observer baseline
+changes, or threshold adjustments are introduced. Controls can be taller than
+their previous `normal` line-height appearance; that is the intended use of the
+body text rhythm, not a forced copy of the former height.
+
+The same delayed-font probe then records zero footer movement at 760px and
+350px content widths. DOM checks at actual 1280px and 390px viewports confirm
+fields remain within bounds, no horizontal overflow, and Tab focus from comment
+to author. Text remains editable and textarea resizing remains enabled. A
+source-level guard preserves the narrow declaration but does not replace the
+browser sizing check. All 48 local media tests, JavaScript lint, configured
+WordPress style lint, and whitespace checks pass.
+
+This correction is local and uncommitted. Fresh matrix screening must establish
+its effect on the real post route. Large commerce anchor movement, oversized
+image selections, and the intermittent PHP 7.4 navigation stall are not resolved
+by this probe. No Local data, media, stored styles, or payment state is changed;
+publication and fresh screening require separate authorization.
+
 ## Matrix And Content
 
 - WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.

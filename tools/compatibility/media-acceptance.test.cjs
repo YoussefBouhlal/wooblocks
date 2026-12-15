@@ -17,6 +17,17 @@ const {
 	installObserver,
 } = require( './media-screen.cjs' );
 
+test( 'comment text controls inherit the explicit line-height without fixed sizing', () => {
+	const css = require( 'node:fs' ).readFileSync(
+		join( __dirname, '../../assets/css/storefront.css' ),
+		'utf8'
+	);
+	assert.match(
+		css,
+		/\.wp-block-post-comments-form :where\(input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="submit"\]\), textarea\)\s*\{\s*line-height:\s*inherit;\s*\}/
+	);
+} );
+
 test( 'navigation timeouts retain response progress and pending requests before cleanup', async () => {
 	for ( const [ receivedHeaders, finished ] of [
 		[ false, false ],
