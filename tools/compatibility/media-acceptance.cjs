@@ -318,6 +318,20 @@ function assessMediaAcceptance( evidence, expected ) {
 				'Missing catalog listing contents'
 			);
 		}
+		if ( visit.route === 'catalog-page' ) {
+			const shop = evidence.visits.find(
+				( entry ) =>
+					entry.profile === visit.profile &&
+					entry.width === visit.width &&
+					entry.route === 'shop'
+			);
+			assert.ok(
+				visit.content.every(
+					( title ) => ! shop.content.includes( title )
+				),
+				'Page two repeats first-page products'
+			);
+		}
 		assert.ok( Array.isArray( visit.faults ) );
 		assert.equal(
 			visit.screenshot,

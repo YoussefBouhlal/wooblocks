@@ -262,7 +262,7 @@ if ( ! $wooblocks_state ) {
 			$wooblocks_state['detailCategories'][ $wooblocks_detail_index ] = $wooblocks_detail_category['term_id'];
 		}
 		$wooblocks_state['routes']['category']     = get_term_link( $wooblocks_category['term_id'], 'product_cat' );
-		$wooblocks_state['routes']['shop']         = wc_get_page_permalink( 'shop' );
+		$wooblocks_state['routes']['shop']         = get_post_type_archive_link( 'product' );
 		$wooblocks_state['routes']['search']       = add_query_arg(
 			array(
 				's'         => 'Media item',
@@ -271,7 +271,7 @@ if ( ! $wooblocks_state ) {
 			),
 			home_url( '/' )
 		);
-		$wooblocks_state['routes']['catalog-page'] = add_query_arg( 'paged', 2, wc_get_page_permalink( 'shop' ) );
+		$wooblocks_state['routes']['catalog-page'] = add_query_arg( 'paged', 2, get_post_type_archive_link( 'product' ) );
 	}
 }
 
