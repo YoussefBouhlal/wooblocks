@@ -5,7 +5,7 @@ const {
 	expectedVisits,
 	assessMediaAcceptance,
 	layoutShiftScore,
-	imageSelection,
+	imageSelections,
 	assessScreenshot,
 } = require( './media-acceptance.cjs' );
 
@@ -536,11 +536,14 @@ async function runProfile( output, profile ) {
 						};
 						return {
 							...measurement,
-							...imageSelection( measurement ),
 							unrelated: unrelatedImages.includes( image.url ),
 						};
 					} )
 					.filter( Boolean );
+				const imageDecisions = imageSelections( images );
+				for ( const [ index, image ] of images.entries() ) {
+					Object.assign( image, imageDecisions[ index ] );
+				}
 				await page.evaluate( () => globalThis.scrollTo( 0, 0 ) );
 				const screenshot = `media-${ profile }-${ visit.width }-${ visit.route }.png`;
 				await page.screenshot( {
