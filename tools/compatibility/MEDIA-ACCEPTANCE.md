@@ -229,6 +229,38 @@ image selections, and the intermittent PHP 7.4 navigation stall are not resolved
 by this probe. No Local data, media, stored styles, or payment state is changed;
 publication and fresh screening require separate authorization.
 
+### Local Initial-Settling Failure Evidence Correction
+
+PR #41 merged as `b52793e3688a394c46ce70422b7df76f8da45284`. Run
+`49525288811` completed 89 of 96 visits. The WordPress 7.1.5 / PHP 8.3
+publishing job passed, including strict diagnostics; the other five jobs failed.
+All completed publishing anchors had zero movement. Commerce movement and image
+suitability findings remain, as does a publishing image finding on WordPress 6.8.
+
+The WordPress 7.1.5 / PHP 7.4 job timed out during the initial settling wait,
+outside the navigation-only failure snapshot. A local regression drives the real
+collector through successful navigation, a completed HTTP 200 document, and a
+pending font request, then injects the settling timeout. It failed because
+`failedVisit` was absent, while the three existing navigation cases still passed.
+This reproduces missing diagnostic evidence, not the underlying PHP 7.4 stall.
+
+Failure capture now covers document status validation and initial readiness checks
+as well as navigation. Failures after successful document validation are labeled
+`initial-settling`; elapsed time remains measured from navigation start. The
+snapshot retains document responses, completed resource measurements, pending
+request URLs/types, and request failures before context cleanup. The regression
+checks original error identity, failed status, no completed visit, cleanup, and
+isolation from cleanup-induced request aborts. All 48 local contracts, JavaScript
+lint, and whitespace checks pass.
+
+No browser-state evaluation is added on failure: the network snapshot cannot prove
+font readiness, identify an incomplete image without a pending request, or explain
+server progress. Visibility and font/image conditions, deadlines, observation
+baselines, and acceptance thresholds are unchanged. No Local site state or payment
+state is changed. This correction is local and uncommitted; publication and fresh
+screening require separate approval. The six-job matrix, asset-overhead review,
+visual acceptance, and underlying stall diagnosis remain incomplete.
+
 ## Matrix And Content
 
 - WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.

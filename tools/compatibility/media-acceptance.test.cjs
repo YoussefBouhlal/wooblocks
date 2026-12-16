@@ -28,15 +28,21 @@ test( 'comment text controls inherit the explicit line-height without fixed sizi
 	);
 } );
 
-test( 'navigation timeouts retain response progress and pending requests before cleanup', async () => {
-	for ( const [ receivedHeaders, finished ] of [
-		[ false, false ],
-		[ true, false ],
-		[ true, true ],
+test( 'navigation and settling timeouts retain response progress before cleanup', async () => {
+	for ( const [ receivedHeaders, finished, phase ] of [
+		[ false, false, 'navigation' ],
+		[ true, false, 'navigation' ],
+		[ true, true, 'navigation' ],
+		[ true, true, 'initial-settling' ],
 	] ) {
 		const handlers = {};
 		const url = 'http://127.0.0.1:8088/?page_id=12';
-		const timeout = new Error( 'page.goto: Timeout 30000ms exceeded' );
+		const timeout = new Error( `${ phase }: Timeout 30000ms exceeded` );
+		const font = {
+			url: () => 'http://127.0.0.1:8088/font.woff2',
+			resourceType: () => 'font',
+			failure: () => ( { errorText: 'net::ERR_ABORTED' } ),
+		};
 		const response = {
 			request: () => request,
 			url: () => url,
@@ -71,6 +77,16 @@ test( 'navigation timeouts retain response progress and pending requests before 
 						handlers.requestfinished( request );
 						await new Promise( setImmediate );
 					}
+					if ( phase === 'initial-settling' ) {
+						handlers.domcontentloaded();
+						handlers.request( font );
+						return response;
+					}
+					throw timeout;
+				},
+				locator: () => ( { first: () => ( {} ) } ),
+				waitForFunction: async ( predicate, argument, options ) => {
+					assert.equal( options.timeout, 30000 );
 					throw timeout;
 				},
 			} ),
@@ -78,6 +94,9 @@ test( 'navigation timeouts retain response progress and pending requests before 
 				contextClosed = true;
 				if ( ! finished ) {
 					handlers.requestfailed( request );
+				}
+				if ( phase === 'initial-settling' ) {
+					handlers.requestfailed( font );
 				}
 			},
 		};
@@ -108,6 +127,7 @@ test( 'navigation timeouts retain response progress and pending requests before 
 				}
 				if ( name === '@playwright/test' ) {
 					return {
+						expect: () => ( { toBeVisible: async () => {} } ),
 						chromium: {
 							launch: async () => ( {
 								newContext: async () => context,
@@ -134,16 +154,20 @@ test( 'navigation timeouts retain response progress and pending requests before 
 		assert.equal( written.success, false );
 		assert.deepEqual( written.visits, [] );
 		assert.equal( written.failedVisit.route, 'index' );
-		assert.equal( written.failedVisit.phase, 'navigation' );
-		assert.equal( written.failedVisit.domContentLoaded, false );
+		assert.equal( written.failedVisit.phase, phase );
+		assert.equal(
+			written.failedVisit.domContentLoaded,
+			phase === 'initial-settling'
+		);
 		assert.deepEqual(
 			written.failedVisit.documentResponses,
 			receivedHeaders ? [ { url, status: 200 } ] : []
 		);
-		assert.deepEqual(
-			written.failedVisit.inFlight,
-			finished ? [] : [ { url, type: 'document' } ]
-		);
+		const expectedPending = finished ? [] : [ { url, type: 'document' } ];
+		if ( phase === 'initial-settling' ) {
+			expectedPending.push( { url: font.url(), type: 'font' } );
+		}
+		assert.deepEqual( written.failedVisit.inFlight, expectedPending );
 		assert.deepEqual( written.failedVisit.unexpectedFailures, [] );
 		assert.equal(
 			written.failedVisit.resources.length,

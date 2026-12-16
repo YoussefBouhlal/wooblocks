@@ -294,16 +294,57 @@ async function runProfile( output, profile ) {
 					)
 				);
 				const navigationStarted = Date.now();
+				let phase = 'navigation';
 				let response;
 				try {
 					response = await page.goto( fixture.routes[ visit.route ], {
 						waitUntil: 'domcontentloaded',
 					} );
+					assert.equal( response.status(), 200 );
+					phase = 'initial-settling';
+					await expect(
+						page.locator( 'main' ).first()
+					).toBeVisible();
+					if ( [ 'cart', 'checkout' ].includes( visit.route ) ) {
+						await expect(
+							page
+								.locator(
+									visit.route === 'cart'
+										? '.wc-block-cart-items__row'
+										: '.wc-block-components-order-summary-item'
+								)
+								.first()
+						).toBeVisible();
+					}
+					await page.waitForFunction(
+						() => {
+							const elapsed =
+								performance.now() -
+								globalThis.__mediaScreen.start;
+							const visible = Array.from(
+								document.images
+							).filter( ( image ) => {
+								const box = image.getBoundingClientRect();
+								return (
+									box.width > 0 &&
+									box.top < globalThis.innerHeight &&
+									box.bottom > 0
+								);
+							} );
+							return (
+								elapsed >= 10000 &&
+								document.fonts.status === 'loaded' &&
+								visible.every( ( image ) => image.complete )
+							);
+						},
+						null,
+						{ timeout: 30000 }
+					);
 				} catch ( error ) {
 					evidence.failedVisit = {
 						...visit,
 						url: fixture.routes[ visit.route ],
-						phase: 'navigation',
+						phase,
 						elapsedMs: Date.now() - navigationStarted,
 						domContentLoaded,
 						documentResponses: [ ...documentResponses ],
@@ -316,42 +357,6 @@ async function runProfile( output, profile ) {
 					};
 					throw error;
 				}
-				assert.equal( response.status(), 200 );
-				await expect( page.locator( 'main' ).first() ).toBeVisible();
-				if ( [ 'cart', 'checkout' ].includes( visit.route ) ) {
-					await expect(
-						page
-							.locator(
-								visit.route === 'cart'
-									? '.wc-block-cart-items__row'
-									: '.wc-block-components-order-summary-item'
-							)
-							.first()
-					).toBeVisible();
-				}
-				await page.waitForFunction(
-					() => {
-						const elapsed =
-							performance.now() - globalThis.__mediaScreen.start;
-						const visible = Array.from( document.images ).filter(
-							( image ) => {
-								const box = image.getBoundingClientRect();
-								return (
-									box.width > 0 &&
-									box.top < globalThis.innerHeight &&
-									box.bottom > 0
-								);
-							}
-						);
-						return (
-							elapsed >= 10000 &&
-							document.fonts.status === 'loaded' &&
-							visible.every( ( image ) => image.complete )
-						);
-					},
-					null,
-					{ timeout: 30000 }
-				);
 				const initial = await page.evaluate( () => {
 					const state = globalThis.__mediaScreen;
 					return {
