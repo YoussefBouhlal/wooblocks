@@ -100,6 +100,40 @@ function imageSelection( image ) {
 	};
 }
 
+function imageSelections( images ) {
+	const decisions = images.map( imageSelection );
+	const displayedContent = ( image ) =>
+		image.context?.role === 'content' && image.context.height > 0;
+	return images.map( ( image, index ) => {
+		const decision = decisions[ index ];
+		if (
+			decision.suitable ||
+			decision.originalAvoidable ||
+			! displayedContent( image ) ||
+			decision.selectedWidth <= image.renderedWidth * 2
+		) {
+			return decision;
+		}
+		const selected = image.candidates.find(
+			( candidate ) => candidate.url === image.url
+		);
+		const shared = images.some(
+			( peer, peerIndex ) =>
+				peer.url === image.url &&
+				displayedContent( peer ) &&
+				decisions[ peerIndex ].suitable &&
+				! decisions[ peerIndex ].originalAvoidable &&
+				peer.candidates.some(
+					( candidate ) =>
+						candidate.url === image.url &&
+						candidate.width === selected.width &&
+						candidate.height === selected.height
+				)
+		);
+		return { ...decision, suitable: shared };
+	} );
+}
+
 function assessFixture( fixture, commerce ) {
 	assert.equal( fixture.schema, 1 );
 	assert.equal( fixture.synthetic, true );
@@ -275,8 +309,9 @@ function assessMediaAcceptance( evidence, expected ) {
 			Array.isArray( visit.images ) && visit.images.length > 0,
 			'No image-selection evidence'
 		);
-		for ( const image of visit.images ) {
-			const decision = imageSelection( image );
+		const imageDecisions = imageSelections( visit.images );
+		for ( const [ index, image ] of visit.images.entries() ) {
+			const decision = imageDecisions[ index ];
 			assert.equal( image.suitable, decision.suitable );
 			assert.equal( image.originalAvoidable, decision.originalAvoidable );
 			assert.equal( image.selectedWidth, decision.selectedWidth );
@@ -414,6 +449,7 @@ module.exports = {
 	resourceSummary,
 	layoutShiftScore,
 	imageSelection,
+	imageSelections,
 	assessFixture,
 	assessMediaAcceptance,
 	assessScreenshot,

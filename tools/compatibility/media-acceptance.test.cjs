@@ -5,6 +5,7 @@ const {
 	assessMediaAcceptance,
 	layoutShiftScore,
 	imageSelection,
+	imageSelections,
 	assessScreenshot,
 } = require( './media-acceptance.cjs' );
 const { spawnSync } = require( 'node:child_process' );
@@ -1076,6 +1077,99 @@ test( 'CLS uses the maximum session window, including exact boundaries', () => {
 			{ time: 1, value: 0.1 },
 		] )
 	);
+} );
+
+test( 'shared content sources require an independently suitable displayed use', () => {
+	const candidates = [ 768, 1024, 1536, 1600 ].map( ( width ) => ( {
+		url: `http://screen.test/shared-${ width }.jpg`,
+		width,
+		height: width,
+	} ) );
+	const body = {
+		url: candidates[ 2 ].url,
+		original: candidates[ 3 ].url,
+		renderedWidth: 760,
+		context: { role: 'content', height: 760 },
+		candidates,
+	};
+	const featured = { ...body, renderedWidth: 1240 };
+	assert.equal( imageSelection( body ).suitable, false );
+	assert.deepEqual(
+		imageSelections( [ featured, body ] ).map(
+			( decision ) => decision.suitable
+		),
+		[ true, true ]
+	);
+	for ( const peer of [
+		{ ...featured, url: candidates[ 1 ].url },
+		{ ...featured, renderedWidth: 760 },
+		{ ...featured, renderedWidth: 500 },
+		{ ...featured, context: { role: 'zoom', height: 1240 } },
+		{ ...featured, context: { role: 'gallery-slide', height: 1240 } },
+		{ ...featured, context: { role: 'content', height: 0 } },
+		{ ...featured, context: undefined },
+		{ ...featured, candidates: [ { ...candidates[ 2 ], height: 1000 } ] },
+	] ) {
+		assert.equal( imageSelections( [ body, peer ] )[ 0 ].suitable, false );
+	}
+	assert.equal( imageSelections( [ body ] )[ 0 ].suitable, false );
+	assert.equal(
+		imageSelections( [
+			{ ...body, context: { role: 'gallery-thumbnail', height: 760 } },
+			featured,
+		] )[ 0 ].suitable,
+		false
+	);
+	const undersized = {
+		...body,
+		url: candidates[ 0 ].url,
+		renderedWidth: 1240,
+	};
+	assert.equal(
+		imageSelections( [
+			undersized,
+			{ ...undersized, renderedWidth: 760 },
+		] )[ 0 ].suitable,
+		false
+	);
+	const original = { ...body, url: body.original };
+	const originalDecisions = imageSelections( [
+		original,
+		{ ...original, renderedWidth: 1240 },
+	] );
+	assert.equal( originalDecisions[ 0 ].suitable, false );
+	assert.equal( originalDecisions[ 0 ].originalAvoidable, true );
+	const evidence = fixture( false );
+	const visit = evidence.visits[ 0 ];
+	visit.images = [ featured, body ].map( ( image ) => ( {
+		...image,
+		...imageSelections( [ featured, body ] )[ image === featured ? 0 : 1 ],
+		unrelated: false,
+	} ) );
+	visit.resources.push( {
+		url: body.url,
+		type: 'image',
+		bytes: 41868,
+		failed: false,
+	} );
+	assert.equal(
+		assessMediaAcceptance( evidence, evidence.platform ).success,
+		true
+	);
+	visit.resources.at( -1 ).failed = true;
+	assert.throws(
+		() => assessMediaAcceptance( evidence, evidence.platform ),
+		/Unexpected resource failure/
+	);
+	visit.resources.at( -1 ).failed = false;
+	const transfer = visit.resources.pop();
+	assert.throws(
+		() => assessMediaAcceptance( evidence, evidence.platform ),
+		/Selected image has no request evidence/
+	);
+	visit.resources.push( transfer );
+	visit.images.shift();
+	assert.throws( () => assessMediaAcceptance( evidence, evidence.platform ) );
 } );
 
 test( 'image selection distinguishes undersized sources from avoidable originals', () => {

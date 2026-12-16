@@ -261,6 +261,66 @@ state is changed. This correction is local and uncommitted; publication and fres
 screening require separate approval. The six-job matrix, asset-overhead review,
 visual acceptance, and underlying stall diagnosis remain incomplete.
 
+### Shared Publishing Source Diagnosis
+
+On 2026-12-16, the WordPress 7.1.5 / PHP 8.3 artifact from run `49753339856`
+was replayed through the actual `imageSelection()` function. The desktop post's
+760px body image selects the 1536px candidate and fails the unchanged upper bound
+of 1520px. The same candidate also serves the 1240px featured image, where it
+passes. Both elements appear in the initial evidence. Recorded resources contain
+one transfer for this URL, totaling 41868 bytes including response headers.
+This is a specific replay of the failing measurement, not a complete browser run.
+
+A controlled Chromium probe uses synthetic SVG image responses with the recorded
+candidate widths, stable 1240px/760px boxes, and the recorded sizes hints. In fresh
+1280px contexts at device scale 1, the body alone selects 768px. After the larger
+copy loads, a body image sharing its URLs selects the already loaded 1536px source
+without another request. Giving the body an independent URL selects 768px but
+requires a second request. Three repetitions of each case produce the same
+result. This isolates a browser source-reuse mechanism consistent with the JPEG
+artifact; it is not an installed-WordPress or photographic-quality reproduction.
+
+The current gate evaluates each element independently and does not account for
+a source already justified by another displayed use. Changing fixtures to avoid
+reuse or forcing separate URLs would conceal this realistic case or add transfers.
+No fixture, theme, collector, or gate is changed by this diagnosis. A proposed
+contract revision would assess shared-source efficiency across its displayed
+uses while retaining per-element undersampling, original-download, and transfer
+checks. That proposal still requires explicit approval and regression design;
+matching URLs alone must not be used as stable element identity over time or to
+waive unrelated image findings. Commerce findings and navigation stalls remain
+unresolved. No additional publication or screening is performed.
+
+### Local Shared-Source Contract Revision
+
+The user subsequently approved implementation of the shared-source revision.
+`imageSelections()` now computes standalone decisions for every measured image
+before considering reuse. An otherwise oversized content image may pass only
+when another content image in the same visit selects the exact URL, reports
+matching encoded candidate dimensions, and independently passes suitability
+without an avoidable-original finding. Both uses must have positive measured
+height; existing image collection already requires nonzero width. This compares
+uses within one measurement, not element identity across initial/final snapshots.
+
+No recursive justification is allowed. A peer that passes only through reuse
+cannot justify another use. Gallery slides, thumbnails, and zoom images neither
+receive nor justify this exception. Per-element undersampling and avoidable
+originals remain unchanged, as do request evidence, failure checks, byte totals,
+catalog-growth budgets, and unrelated-image rules. The collector and independent
+gate both compute the visit-level decisions; the gate does not trust recorded
+suitability flags.
+
+All 49 local contracts pass, including unsupported peers, mismatched dimensions,
+undersampling, avoidable originals, missing/failed transfer evidence, and removal
+of the qualifying peer after recording a positive decision. JavaScript lint also
+passes. In-memory replay of all six artifacts from run `49753339856`, with their
+source SHA verified, changes only the desktop post's 760px shared-source decision
+in each publishing profile. All fourteen commerce image findings per profile
+remain. Replay reclassifies retained geometry; it does not reproduce collection,
+prove browser cache timing, or establish fresh matrix/diagnostic acceptance.
+The implementation remains local and uncommitted. No runtime theme, fixture,
+Local state, or payment state changes; publication and screening need approval.
+
 ## Matrix And Content
 
 - WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.
@@ -329,6 +389,12 @@ a claim about arbitrary merchant layouts or editor round trips.
   adequate candidate, whichever is larger. An undersized original is not required
   to supply unavailable pixels. Crops with different aspect ratios are not
   interchangeable candidates. Avoidable original downloads fail independently.
+- For content images with positive measured dimensions, an oversized selected
+  source may be reused when that exact URL and encoded dimensions independently
+  pass the standalone check for another content use in the same visit. Neither
+  use may have an avoidable-original finding. This exception never permits
+  undersampling, uses gallery/zoom peers, changes transfer accounting, or chains
+  through another reuse exception. It does not alter element identity matching.
 - Catalog image requests must correspond to attachments referenced by the page.
   Native near-viewport loading and gallery prefetch are allowed; no fixed
   lazy-loading distance is imposed. Route-specific asset summaries still need
