@@ -14,6 +14,7 @@ const { assessMediaDiagnostics } = require( './media-diagnostics.cjs' );
 const {
 	measureResource,
 	galleryImageSource,
+	galleryIsAligned,
 	imageGeometry,
 	installObserver,
 } = require( './media-screen.cjs' );
@@ -361,6 +362,27 @@ test( 'variation evidence reads the active gallery slide rather than the first i
 	);
 	assert.equal( galleryImageSource( [ slide( parent, false ) ] ), parent );
 	assert.equal( galleryImageSource( [] ), '' );
+} );
+
+test( 'gallery alignment rejects an active slide still crossing its viewport', () => {
+	const viewport = { left: 20, width: 595.1875 };
+	let slide = { left: 1208.9438, width: 595.1875 };
+	const gallery = {
+		querySelector: ( selector ) => ( {
+			getBoundingClientRect: () =>
+				selector === '.flex-viewport' ? viewport : slide,
+		} ),
+	};
+	assert.equal( galleryIsAligned( gallery ), false );
+	slide = { left: 20, width: 595.1875 };
+	assert.equal( galleryIsAligned( gallery ), true );
+	slide = { left: 21.01, width: 595.1875 };
+	assert.equal( galleryIsAligned( gallery ), false );
+	slide = { left: 20, width: 590 };
+	assert.equal( galleryIsAligned( gallery ), false );
+	slide = { left: 20, width: 0 };
+	assert.equal( galleryIsAligned( gallery ), false );
+	assert.equal( galleryIsAligned( { querySelector: () => null } ), false );
 } );
 
 test( 'blob resources have no HTTP transfer bytes despite browser size sentinels', async () => {

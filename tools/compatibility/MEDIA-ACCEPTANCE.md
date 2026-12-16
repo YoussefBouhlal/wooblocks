@@ -321,6 +321,44 @@ prove browser cache timing, or establish fresh matrix/diagnostic acceptance.
 The implementation remains local and uncommitted. No runtime theme, fixture,
 Local state, or payment state changes; publication and screening need approval.
 
+### Local Gallery Alignment Correction
+
+PR #43 merged as `1f494239e423b3ece5e773f4d1c508d7af3b0078`. Run
+`49764832531` completed 94/96 visits, with three complete publishing jobs passing
+and both commerce jobs still failing. The variable desktop artifact marks the
+variation slide active while its left coordinate is approximately 1802px in a
+1280px viewport. Existing waits check the active thumbnail, selected variation
+source, image decoding, and two animation frames, not slider alignment.
+
+The installed native FlexSlider source updates the active class and can clear
+`animating`/update `currentSlide` before the CSS transition ends. An isolated
+browser probe serves only installed jQuery/FlexSlider and the actual collector
+helper, without bootstrapping WordPress. It establishes the native starting
+layout before animating to slide two. At default animation speed, all six trials
+(three each at 595.1875px and 350px gallery widths) return after two animation
+frames with `animating=false` but the active slide approximately 695-1183px
+offscreen. The actual alignment helper rejects those checkpoints, then accepts
+positions within one pixel of the viewport. A preliminary slow-transition
+control also reproduced the race. These are native-slider timing probes, not
+full WooCommerce journeys or evidence that oversized sources are fixed.
+
+The collector now polls active-slide/viewport left and width alignment after
+the thumbnail action and again after variation-source selection. Missing or
+zero-width elements fail the predicate. Each new poll has a 15-second deadline;
+existing initial readiness, image, and request deadlines are not extended.
+The one-pixel alignment tolerance is a collection-readiness check, not a change
+to CLS, overflow, anchor, image suitability, or resource acceptance limits.
+It does not prove every animation has stopped or exclude inactive gallery images.
+Initial observation and its DOMContentLoaded anchor baselines remain unchanged.
+
+All 50 local contracts, JavaScript lint, and whitespace checks pass. The focused
+regression covers displaced, missing, zero-width, width-mismatched, and aligned
+states. No runtime theme, fixture, Local data, or payment state changes. Probe
+servers are stopped and no probe files were created. This correction is local
+and uncommitted; publication and fresh screening require approval. Oversized
+slides/thumbnails, early anchor movement, and intermittent navigation stalls
+remain unresolved pending fresh attribution.
+
 ## Matrix And Content
 
 - WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.

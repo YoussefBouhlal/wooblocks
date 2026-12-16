@@ -51,6 +51,24 @@ function galleryImageSource( slides ) {
 	return selected?.querySelector( 'img' )?.currentSrc || '';
 }
 
+function galleryIsAligned( gallery ) {
+	const viewport = gallery.querySelector( '.flex-viewport' );
+	const active = gallery.querySelector(
+		'.woocommerce-product-gallery__wrapper > .flex-active-slide'
+	);
+	if ( ! viewport || ! active ) {
+		return false;
+	}
+	const frame = viewport.getBoundingClientRect();
+	const slide = active.getBoundingClientRect();
+	return (
+		frame.width > 0 &&
+		slide.width > 0 &&
+		Math.abs( frame.left - slide.left ) <= 1 &&
+		Math.abs( frame.width - slide.width ) <= 1
+	);
+}
+
 function imageGeometry( images ) {
 	return images
 		.filter(
@@ -402,6 +420,15 @@ async function runProfile( output, profile ) {
 					await expect( thumbnails.nth( 1 ) ).toHaveClass(
 						/flex-active/
 					);
+					await expect
+						.poll(
+							() =>
+								page
+									.locator( '.woocommerce-product-gallery' )
+									.evaluate( galleryIsAligned ),
+							{ timeout: 15000 }
+						)
+						.toBe( true );
 					actions.push( 'gallery' );
 				}
 				if ( visit.route === 'variable' ) {
@@ -422,6 +449,15 @@ async function runProfile( output, profile ) {
 								( candidate ) => candidate.url === source
 							);
 						} )
+						.toBe( true );
+					await expect
+						.poll(
+							() =>
+								page
+									.locator( '.woocommerce-product-gallery' )
+									.evaluate( galleryIsAligned ),
+							{ timeout: 15000 }
+						)
 						.toBe( true );
 					actions.push( 'variation' );
 				}
@@ -639,6 +675,7 @@ async function main() {
 module.exports = {
 	measureResource,
 	galleryImageSource,
+	galleryIsAligned,
 	imageGeometry,
 	installObserver,
 };
