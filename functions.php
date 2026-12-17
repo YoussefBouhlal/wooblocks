@@ -28,6 +28,53 @@ function wooblocks_setup() {
 add_action( 'after_setup_theme', 'wooblocks_setup' );
 
 /**
+ * Identify native gallery images during final template image processing.
+ *
+ * @param array $attributes Native product gallery image attributes.
+ * @return array
+ */
+function wooblocks_gallery_image_attributes( $attributes ) {
+	$attributes['class'] = trim( ( $attributes['class'] ?? '' ) . ' wooblocks-gallery-image' );
+	return $attributes;
+}
+add_filter( 'woocommerce_gallery_image_html_attachment_image_params', 'wooblocks_gallery_image_attributes' );
+
+/**
+ * Keep gallery source selection independent of transient slider widths.
+ *
+ * @param string $html Native product gallery image markup.
+ * @return string
+ */
+function wooblocks_gallery_image_sizes( $html ) {
+	$processor = new WP_HTML_Tag_Processor( $html );
+	if (
+		! $processor->next_tag(
+			array(
+				'tag_name'   => 'IMG',
+				'class_name' => 'wooblocks-gallery-image',
+			)
+		)
+	) {
+		return $html;
+	}
+
+	$sizes = $processor->get_attribute( 'sizes' );
+	if ( 'lazy' !== $processor->get_attribute( 'loading' ) || ! is_string( $sizes ) ) {
+		return $html;
+	}
+
+	$parts = explode( ',', $sizes, 2 );
+	if ( 2 !== count( $parts ) || 'auto' !== strtolower( trim( $parts[0] ) ) || '' === trim( $parts[1] ) ) {
+		return $html;
+	}
+
+	$processor->set_attribute( 'sizes', trim( $parts[1] ) );
+	return $processor->get_updated_html();
+}
+add_filter( 'woocommerce_single_product_image_thumbnail_html', 'wooblocks_gallery_image_sizes' );
+add_filter( 'wp_content_img_tag', 'wooblocks_gallery_image_sizes' );
+
+/**
  * Load the shared storefront stylesheet.
  */
 function wooblocks_enqueue_styles() {
