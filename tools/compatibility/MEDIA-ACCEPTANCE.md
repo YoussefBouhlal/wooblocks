@@ -359,6 +359,95 @@ and uncommitted; publication and fresh screening require approval. Oversized
 slides/thumbnails, early anchor movement, and intermittent navigation stalls
 remain unresolved pending fresh attribution.
 
+## Gallery Thumbnail Source Attribution
+
+After PR #44, run 49775555973 at merge
+`2b49da9795325370ba4c85447f96a9855345ff3b` still reports six unsuitable
+thumbnails per commerce profile. In-memory replay of artifacts 16988718556
+(WooCommerce 11.3.2) and 16988243674 (11.0.2), at both 100 and 1000 parents,
+independently recomputes those 24 failures with `imageSelection()`. Every failing
+thumbnail has an exact-URL, matching-encoded-dimensions gallery-slide peer that
+passes standalone suitability without an avoidable original. Each shared URL
+has exactly one recorded HTTP 200 transfer with positive bytes. The thumbnail
+itself also has no avoidable-original finding. These observations do not make
+the thumbnail pass the current contract.
+
+A memory-only Chromium probe isolates the source-selection mechanism without
+bootstrapping WordPress or accessing Local data. The installed WooCommerce
+11.3.1 FlexSlider copies the thumbnail's responsive attributes. With fresh
+contexts, blocked service workers, device scale 1, and the matrix viewport and
+gallery widths, all three trials per width select a 150px source for thumbnail
+widths 148.796875px and 87.5px. Loading the same candidate's 600px URL before
+thumbnail construction makes all six corresponding trials select that 600px
+source instead, with one image request. The strict upper-bound assertion fails
+on those six warmed cases and passes the six fresh controls.
+
+Three additional desktop trials per control remove FlexSlider entirely: a
+plain responsive image still reuses the already-loaded 600px URL. Giving its
+candidates independent URLs selects 150px but adds a second image request.
+The probe uses synthetic SVG responses, not the pinned CI plugin versions or
+real JPEG decoding; the retained CI JPEG evidence supplies the cross-version
+and encoded-dimension corroboration. This attributes the thumbnail result to
+browser reuse of a suitable larger slide source rather than missing responsive
+metadata or a variation-only mutation. It does not establish that every
+oversized gallery slide has the same cause.
+
+No runtime correction or acceptance revision is applied. Gallery and zoom uses
+remain excluded from the content-only shared-source exception. A narrowly
+scoped gallery reuse proposal would require explicit approval and regression
+coverage before implementation; forcing independent thumbnail requests is not
+assumed to improve efficiency. Oversized slides, avoidable originals, early
+commerce movement, and the publishing post-scroll stall remain open. No fresh
+screening, publication, Local mutation, or payment operation was performed.
+
+## Landscape Slide Automatic Sizing Correction
+
+The WooCommerce 11.3.2 baseline artifact from run 49775555973 has eight
+unsuitable landscape slide uses. Their oversized sources are already present
+in the initial snapshot. Seven have no exact-URL peer in the final snapshot;
+the active desktop variation image also has a suitable intrinsic-size zoom
+peer. This is not the same evidence as the shared-thumbnail finding above.
+
+A minimized raster probe reproduces the selected source widths without zoom
+or variation code. Installed WooCommerce 11.3.1 FlexSlider expands a six-slide
+wrapper to 1200% before assigning individual slide widths after 100ms. A lazy
+landscape image eligible for loading in that interval has a temporary width
+of 1785.5625px on desktop or 1050px on mobile. With native automatic sizing,
+the 3:2 candidate set selects 1800px / 1536px, and the 4:3 set selects
+2048px / 1536px. Final slide widths are only 595.1875px / 350px. Those source
+choices match the retained CI JPEG findings and fail the unchanged strict
+suitability assertion. Three fresh-context trials per ratio and viewport
+reproduce all twelve baseline failures at device scale 1.
+
+Removing only the leading `auto` token preserves the native fallback
+`(max-width: 600px) 100vw, 600px`. All twelve corresponding control trials
+select the appropriate 600px PNG with one image request, despite the same
+temporary layout widths. The earlier SVG/full-gallery probe did not establish
+this result because offscreen lazy images were not eligible to load. The
+minimized raster probe isolates source selection, not a full installed
+WordPress reproduction, movement correction, or a certification of both pinned
+plugin versions.
+
+The local runtime correction marks native gallery images through
+`woocommerce_gallery_image_html_attachment_image_params` while preserving
+their existing classes and attributes. It removes leading automatic sizing
+only from marked lazy images that have a nonempty fallback. The handler runs
+both at the gallery markup hook and at `wp_content_img_tag`: core's final
+block-template content processing otherwise restores `auto`. A regression
+first exposed that final-render gap, then passed through the real core
+auto-sizing function and registered final image filter. It also verifies
+custom fallback preservation, idempotence, unchanged responsive/thumbnail/zoom
+metadata, and unchanged unmarked editorial, eager, and unsupported markup.
+
+No global automatic-sizing disable, eager-loading conversion, CSS sizing
+override, fixture change, or acceptance exception is introduced. Browser cache
+reuse and intentional zoom downloads remain separate risks; these probes do
+not establish that all original-download or suitability findings disappear.
+The correction requires fresh screening on both pinned versions. Commerce
+movement, shared-thumbnail acceptance, the publishing post-scroll stall, fixed
+asset review, and visual acceptance remain open. This work is local and
+uncommitted; publication, checked merge, and fresh screening require approval.
+
 ## Matrix And Content
 
 - WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.

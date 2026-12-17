@@ -591,6 +591,63 @@ test(
 	}
 );
 
+test( 'native gallery images retain fallback sizes during slider initialization', () => {
+	runFixtureHelper(
+		'wooblocks_gallery_image_sizes',
+		`
+		define('ABSPATH', $argv[2] . '/');
+		require ABSPATH . 'wp-includes/compat.php';
+		require ABSPATH . 'wp-includes/plugin.php';
+		require ABSPATH . 'wp-includes/formatting.php';
+		require ABSPATH . 'wp-includes/kses.php';
+		function get_option($name) { return 'UTF-8'; }
+		foreach (array('class-wp-token-map.php', 'utf8.php', 'html-api/html5-named-character-references.php', 'html-api/class-wp-html-attribute-token.php', 'html-api/class-wp-html-text-replacement.php', 'html-api/class-wp-html-span.php', 'html-api/class-wp-html-decoder.php', 'html-api/class-wp-html-tag-processor.php') as $file) {
+			if (is_file(ABSPATH . 'wp-includes/' . $file)) { require_once ABSPATH . 'wp-includes/' . $file; }
+		}
+		$source = file_get_contents($argv[1]);
+		eval($screen_extract($argv[1], 'wooblocks_gallery_image_attributes'));
+		foreach (array('woocommerce_gallery_image_html_attachment_image_params' => 'wooblocks_gallery_image_attributes', 'woocommerce_single_product_image_thumbnail_html' => 'wooblocks_gallery_image_sizes', 'wp_content_img_tag' => 'wooblocks_gallery_image_sizes') as $hook => $callback) {
+			if (!preg_match("/^add_filter\\\\( '$hook', '$callback'[^\\\\n]+/m", $source, $registration)) { throw new RuntimeException('Gallery hook missing: ' . $hook); }
+			eval($registration[0]);
+		}
+		$attributes = apply_filters('woocommerce_gallery_image_html_attachment_image_params', array('class' => 'wp-post-image', 'data-src' => 'full.png'));
+		if ('wp-post-image wooblocks-gallery-image' !== $attributes['class'] || 'full.png' !== $attributes['data-src']) { throw new RuntimeException('Gallery attributes were not preserved'); }
+		$html = '<div class="woocommerce-product-gallery__image" data-thumb-srcset="thumb.png 150w" data-thumb-sizes="150px"><a href="full.png"><img loading="lazy" width="600" height="400" src="single.png" srcset="single.png 600w, full.png 1800w" sizes="auto, (max-width: 600px) 100vw, 600px" data-large_image="full.png" alt="Landscape"></a></div>';
+		$html = str_replace('<img ', '<img class="' . $attributes['class'] . '" ', $html);
+		$filtered = apply_filters('woocommerce_single_product_image_thumbnail_html', $html, 12);
+		$processor = new WP_HTML_Tag_Processor($filtered);
+		$processor->next_tag('IMG');
+		if ('(max-width: 600px) 100vw, 600px' !== $processor->get_attribute('sizes')) { throw new RuntimeException('Transient automatic gallery sizing remains'); }
+		foreach (array('loading' => 'lazy', 'width' => '600', 'height' => '400', 'src' => 'single.png', 'srcset' => 'single.png 600w, full.png 1800w', 'data-large_image' => 'full.png', 'alt' => 'Landscape') as $attribute => $value) {
+			if ($value !== $processor->get_attribute($attribute)) { throw new RuntimeException('Gallery attribute changed: ' . $attribute); }
+		}
+		$processor = new WP_HTML_Tag_Processor($filtered);
+		$processor->next_tag('DIV');
+		if ('thumb.png 150w' !== $processor->get_attribute('data-thumb-srcset') || '150px' !== $processor->get_attribute('data-thumb-sizes')) { throw new RuntimeException('Thumbnail metadata changed'); }
+		if ($filtered !== apply_filters('woocommerce_single_product_image_thumbnail_html', $filtered, 12)) { throw new RuntimeException('Gallery filtering is not idempotent'); }
+		foreach (array('wp_sizes_attribute_includes_valid_auto', 'wp_img_tag_add_auto_sizes') as $name) {
+			eval($screen_extract(ABSPATH . 'wp-includes/media.php', $name));
+		}
+		$final = apply_filters('wp_content_img_tag', wp_img_tag_add_auto_sizes($filtered), 'template', 12);
+		$processor = new WP_HTML_Tag_Processor($final);
+		$processor->next_tag('IMG');
+		if ('(max-width: 600px) 100vw, 600px' !== $processor->get_attribute('sizes')) { throw new RuntimeException('Final template image processing restored automatic gallery sizing'); }
+		$editorial = str_replace('wooblocks-gallery-image', 'editorial-image', $html);
+		if ($editorial !== apply_filters('wp_content_img_tag', $editorial, 'template', 12)) { throw new RuntimeException('Final image filter changed editorial sizing'); }
+		foreach (array($editorial, str_replace('auto, ', '', $html), str_replace('auto, (max-width: 600px) 100vw, 600px', 'auto', $html), str_replace('loading="lazy"', 'loading="eager"', $html), '<div class="woocommerce-product-gallery__image"></div>') as $unchanged) {
+			if ($unchanged !== apply_filters('woocommerce_single_product_image_thumbnail_html', $unchanged, 12)) { throw new RuntimeException('Unrelated or unsupported markup changed'); }
+		}
+		$custom = str_replace('auto, (max-width: 600px) 100vw, 600px', 'AUTO , (max-width: 450px) 100vw, 450px', $html);
+		$processor = new WP_HTML_Tag_Processor(apply_filters('woocommerce_single_product_image_thumbnail_html', $custom, 12));
+		$processor->next_tag('IMG');
+		if ('(max-width: 450px) 100vw, 450px' !== $processor->get_attribute('sizes')) { throw new RuntimeException('Custom fallback sizes were not preserved'); }
+		echo 'PASS';
+	`,
+		[],
+		'../../functions.php'
+	);
+} );
+
 test( 'fixture Cover assignment round trips through the real WordPress parser', () => {
 	runFixtureHelper(
 		'wooblocks_media_populate_covers',
