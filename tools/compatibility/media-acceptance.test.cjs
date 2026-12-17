@@ -601,6 +601,7 @@ test( 'native gallery images retain fallback sizes during slider initialization'
 		require ABSPATH . 'wp-includes/formatting.php';
 		require ABSPATH . 'wp-includes/kses.php';
 		function get_option($name) { return 'UTF-8'; }
+		eval($screen_extract(ABSPATH . 'wp-includes/functions.php', 'is_utf8_charset'));
 		foreach (array('class-wp-token-map.php', 'utf8.php', 'html-api/html5-named-character-references.php', 'html-api/class-wp-html-attribute-token.php', 'html-api/class-wp-html-text-replacement.php', 'html-api/class-wp-html-span.php', 'html-api/class-wp-html-decoder.php', 'html-api/class-wp-html-tag-processor.php') as $file) {
 			if (is_file(ABSPATH . 'wp-includes/' . $file)) { require_once ABSPATH . 'wp-includes/' . $file; }
 		}

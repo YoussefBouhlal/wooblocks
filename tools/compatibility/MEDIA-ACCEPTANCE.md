@@ -580,3 +580,24 @@ no browser or provider operations. The Cover round-trip test disables native
 `str_starts_with()` to exercise core's compatibility bootstrap on modern PHP;
 this does not substitute for running the PHP 7.4 matrix. Syntax/lint/unit checks
 are not a CI pass.
+
+### Local WordPress 6.8 Gallery Fixture Bootstrap Repair
+
+Run `50097361230`, at merge `19d29323873af51785a4ecadd59bd590bbeccad0`,
+aborted both WordPress 6.8 jobs before browser collection. The standalone gallery
+fixture omitted core's `is_utf8_charset()` wrapper, called by that version's
+`wp_check_invalid_utf8()` during HTML attribute updates. The fixture now extracts
+the native wrapper from the selected core's `wp-includes/functions.php`, using
+its existing function extractor. It retains native escaping and charset logic
+without loading the options/database bootstrap or substituting a charset stub.
+
+On 2026-12-17, the unchanged gallery test reproduced the exact undefined-function
+fatal with official WordPress 6.8 sources supplied through an in-memory PHP
+stream. The same test passes after the one-line dependency correction, including
+final template filtering and unchanged image/thumbnail attributes. No core files
+were installed or written. All 51 contracts pass against installed WordPress
+7.1.5; ESLint and whitespace checks also pass. These local runs use PHP 8.5.3,
+not native PHP 7.4 or CI's PHP 8.3. This remains a local, uncommitted fixture-only
+repair, not a fresh matrix pass or resolution of earlier publishing stalls.
+Runtime code, acceptance rules, deadlines, and remaining commerce findings are
+unchanged. Publication and another screening cycle require separate approval.
