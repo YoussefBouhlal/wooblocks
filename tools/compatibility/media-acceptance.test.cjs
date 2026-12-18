@@ -19,6 +19,181 @@ const {
 	installObserver,
 } = require( './media-screen.cjs' );
 
+test( 'gallery replacement and reset preserve the original product frame', () => {
+	const handlers = {};
+	const document = { addEventListener() {} };
+	const jQuery = () => ( {
+		on( events, selector, callback ) {
+			for ( const event of events.split( ' ' ) ) {
+				handlers[ event.split( '.' )[ 0 ] ] = callback;
+			}
+		},
+	} );
+	require( 'node:vm' ).runInNewContext(
+		require( 'node:fs' ).readFileSync(
+			join( __dirname, '../../assets/js/gallery-motion.js' ),
+			'utf8'
+		),
+		{
+			document,
+			window: { jQuery, matchMedia: () => ( { matches: false } ) },
+		}
+	);
+	assert.equal(
+		typeof handlers[ 'wc-product-gallery-before-destroy' ],
+		'function'
+	);
+	assert.equal(
+		typeof handlers[ 'wc-product-gallery-before-init' ],
+		'function'
+	);
+	const root = ( product, marked = false, video = false ) => {
+		const classes = new Set( marked ? [ 'wooblocks-gallery-layout' ] : [] );
+		const values = new Map(
+			marked
+				? [
+						[ '--wooblocks-gallery-ratio', '1' ],
+						[ '--wooblocks-gallery-columns', '4' ],
+						[ '--wooblocks-gallery-rows', '1' ],
+					]
+				: []
+		);
+		return {
+			closest: () => product,
+			classList: {
+				contains: ( name ) => classes.has( name ),
+				add: ( name ) => classes.add( name ),
+			},
+			style: {
+				getPropertyValue: ( name ) => values.get( name ) || '',
+				setProperty: ( name, value ) => values.set( name, value ),
+			},
+			querySelector: () => ( video ? {} : null ),
+		};
+	};
+	const destroy = ( gallery ) =>
+		handlers[ 'wc-product-gallery-before-destroy' ](
+			{ type: 'wc-product-gallery-before-destroy' },
+			gallery
+		);
+	const initialize = ( gallery ) =>
+		handlers[ 'wc-product-gallery-before-init' ](
+			{ type: 'wc-product-gallery-before-init' },
+			gallery
+		);
+	const product = {};
+	destroy( root( product, true ) );
+	for ( let cycle = 0; cycle < 3; cycle++ ) {
+		const replacement = root( product );
+		initialize( replacement );
+		assert.equal(
+			replacement.classList.contains( 'wooblocks-gallery-layout' ),
+			true
+		);
+		assert.equal(
+			replacement.style.getPropertyValue( '--wooblocks-gallery-rows' ),
+			'1'
+		);
+		assert.equal(
+			replacement.style.getPropertyValue( '--wooblocks-gallery-ratio' ),
+			'1'
+		);
+		destroy( replacement );
+	}
+	for ( const unchanged of [ root( {} ), root( product, false, true ) ] ) {
+		initialize( unchanged );
+		assert.equal(
+			unchanged.classList.contains( 'wooblocks-gallery-layout' ),
+			false
+		);
+	}
+	for ( const value of [ '', '0', '-1', 'Infinity', 'invalid' ] ) {
+		const isolated = {};
+		const invalid = root( isolated, true );
+		invalid.style.getPropertyValue = () => value;
+		destroy( invalid );
+		const replacement = root( isolated );
+		initialize( replacement );
+		assert.equal(
+			replacement.classList.contains( 'wooblocks-gallery-layout' ),
+			false
+		);
+	}
+	initialize( root( null ) );
+} );
+
+test( 'framed thumbnail buttons forward deliberate clicks but not touchend to FlexSlider', () => {
+	const handlers = new Map();
+	const activations = [];
+	const document = {
+		addEventListener() {},
+		createElement( tag ) {
+			return {
+				tag,
+				attributes: {},
+				listeners: {},
+				setAttribute( name, value ) {
+					this.attributes[ name ] = value;
+				},
+				append( child ) {
+					this.child = child;
+				},
+				addEventListener( type, listener ) {
+					this.listeners[ type ] = listener;
+				},
+			};
+		},
+	};
+	const jQuery = ( target ) => ( {
+		on: ( events, selector, callback ) =>
+			handlers.set( events, { selector, callback } ),
+		trigger: ( event ) => activations.push( [ target, event ] ),
+	} );
+	require( 'node:vm' ).runInNewContext(
+		require( 'node:fs' ).readFileSync(
+			join( __dirname, '../../assets/js/gallery-motion.js' ),
+			'utf8'
+		),
+		{
+			document,
+			window: { jQuery, matchMedia: () => ( { matches: false } ) },
+		}
+	);
+	const binding = handlers.get(
+		'wc-product-gallery-after-init.wooblocksThumbnails'
+	);
+	assert.equal(
+		binding?.selector,
+		'.woocommerce-product-gallery.wooblocks-gallery-layout'
+	);
+	binding.callback( {}, { querySelector: () => null } );
+	for ( const count of [ 6, 11, 6 ] ) {
+		const images = Array.from( { length: count }, ( _, index ) => ( {
+			alt: index ? '' : 'Product detail',
+			before( button ) {
+				this.button = button;
+			},
+		} ) );
+		binding.callback(
+			{},
+			{ querySelector: () => ( { querySelectorAll: () => images } ) }
+		);
+		const last = images.at( -1 );
+		assert.equal( last.button.tag, 'button' );
+		assert.equal( last.button.type, 'button' );
+		assert.equal( last.button.child, last );
+		assert.equal( last.button.attributes[ 'aria-label' ], String( count ) );
+		assert.equal( images[ 0 ].alt, 'Product detail' );
+		const stopEvent = { stopPropagation: () => stops++ };
+		let stops = 0;
+		last.button.listeners.touchend( stopEvent );
+		assert.equal( activations.length, 0 );
+		last.button.listeners.click( stopEvent );
+		assert.equal( stops, 2 );
+		assert.deepEqual( activations.pop(), [ last, 'flexslider-click' ] );
+	}
+} );
+
 test( 'comment text controls inherit the explicit line-height without fixed sizing', () => {
 	const css = require( 'node:fs' ).readFileSync(
 		join( __dirname, '../../assets/css/storefront.css' ),
@@ -642,6 +817,37 @@ test( 'native gallery images retain fallback sizes during slider initialization'
 		$processor = new WP_HTML_Tag_Processor(apply_filters('woocommerce_single_product_image_thumbnail_html', $custom, 12));
 		$processor->next_tag('IMG');
 		if ('(max-width: 450px) 100vw, 450px' !== $processor->get_attribute('sizes')) { throw new RuntimeException('Custom fallback sizes were not preserved'); }
+		eval($screen_extract($argv[1], 'wooblocks_gallery_layout'));
+		function get_theme_support($name) { return true; }
+		if (!preg_match("/^add_filter\\\\( 'render_block_woocommerce\\/legacy-template', 'wooblocks_gallery_layout'[^\\\\n]+/m", $source, $registration)) { throw new RuntimeException('Gallery layout hook missing'); }
+		eval($registration[0]);
+		$block = array('attrs' => array('template' => 'single-product'));
+		$gallery = '<div class="woocommerce-product-gallery woocommerce-product-gallery--columns-4" style="opacity: 0;">' . str_repeat($html, 6) . '</div>';
+		$layout = apply_filters('render_block_woocommerce/legacy-template', $gallery, $block);
+		$processor = new WP_HTML_Tag_Processor($layout);
+		$processor->next_tag('DIV');
+		if (!$processor->has_class('wooblocks-gallery-layout')) { throw new RuntimeException('Gallery layout marker missing'); }
+		$style = $processor->get_attribute('style');
+		foreach (array('opacity: 0;', '--wooblocks-gallery-ratio: 1.500000', '--wooblocks-gallery-columns: 4', '--wooblocks-gallery-rows: 1;') as $expected) {
+			if (false === strpos($style, $expected)) { throw new RuntimeException('Gallery layout metadata missing: ' . $expected); }
+		}
+		if (6 !== substr_count($layout, 'data-thumb-srcset="thumb.png 150w"') || $layout !== apply_filters('render_block_woocommerce/legacy-template', $layout, $block)) { throw new RuntimeException('Gallery markup changed or layout is not idempotent'); }
+		foreach (array(str_replace('columns-4', 'columns-0', $gallery), str_replace('width="600"', 'width="0"', $gallery), str_replace(str_repeat($html, 6), $html, $gallery), str_replace('class="woocommerce-product-gallery__image"', 'class="woocommerce-product-gallery__image woocommerce-product-gallery__video"', $gallery), $gallery . $gallery) as $unchanged) {
+			if ($unchanged !== apply_filters('render_block_woocommerce/legacy-template', $unchanged, $block)) { throw new RuntimeException('Unsupported gallery layout changed'); }
+		}
+		if ($gallery !== apply_filters('render_block_woocommerce/legacy-template', $gallery, array('attrs' => array('template' => 'archive-product')))) { throw new RuntimeException('Non-product template changed'); }
+		$disable = static function() { return false; };
+		add_filter('woocommerce_single_product_flexslider_enabled', $disable);
+		if ($gallery !== apply_filters('render_block_woocommerce/legacy-template', $gallery, $block)) { throw new RuntimeException('Disabled native slider received layout changes'); }
+		remove_filter('woocommerce_single_product_flexslider_enabled', $disable);
+		$custom_options = static function($options) { return $options; };
+		add_filter('woocommerce_single_product_carousel_options', $custom_options);
+		if ($gallery !== apply_filters('render_block_woocommerce/legacy-template', $gallery, $block)) { throw new RuntimeException('Customized native carousel received layout changes'); }
+		remove_filter('woocommerce_single_product_carousel_options', $custom_options);
+		$seven = str_replace('columns-4', 'columns-3', str_replace(str_repeat($html, 6), str_repeat($html, 7), $gallery));
+		$processor = new WP_HTML_Tag_Processor(apply_filters('render_block_woocommerce/legacy-template', $seven, $block));
+		$processor->next_tag('DIV');
+		if (false === strpos($processor->get_attribute('style'), '--wooblocks-gallery-rows: 1;')) { throw new RuntimeException('Thumbnail reservation exceeds one row'); }
 		echo 'PASS';
 	`,
 		[],

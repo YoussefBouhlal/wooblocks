@@ -408,6 +408,106 @@ body {
 	}
 }
 
+@media (scripting: enabled) {
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+		min-height: 0;
+		aspect-ratio: calc(var(--wooblocks-gallery-ratio) / (1 + var(--wooblocks-gallery-ratio) * var(--wooblocks-gallery-rows) / var(--wooblocks-gallery-columns)));
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout::before {
+		content: "";
+		grid-area: 1 / 1;
+		aspect-ratio: var(--wooblocks-gallery-ratio);
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout::after {
+		content: "";
+		grid-area: 2 / 1;
+		aspect-ratio: var(--wooblocks-gallery-columns) / var(--wooblocks-gallery-rows);
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout > .woocommerce-product-gallery__wrapper,
+	.woocommerce div.product div.images.wooblocks-gallery-layout > .flex-viewport {
+		grid-area: 1 / 1;
+		min-height: 0;
+		height: 100% !important;
+		overflow: hidden;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .woocommerce-product-gallery__wrapper {
+		position: relative;
+		height: 100%;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .woocommerce-product-gallery__image {
+		height: 100%;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout > .woocommerce-product-gallery__wrapper > .woocommerce-product-gallery__image {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout > .woocommerce-product-gallery__wrapper > .woocommerce-product-gallery__image:not(:first-child) {
+		display: none;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .woocommerce-product-gallery__image a {
+		height: 100%;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .woocommerce-product-gallery__image .wooblocks-gallery-image {
+		height: 100%;
+		object-fit: contain;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .flex-control-thumbs {
+		grid-area: 2 / 1;
+		align-self: start;
+		min-height: 0;
+		height: 100%;
+		contain: size;
+		overflow: auto;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .flex-control-thumbs li {
+		width: calc(100% / var(--wooblocks-gallery-columns));
+		aspect-ratio: 1;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .flex-control-thumbs li:nth-child(n) {
+		clear: none;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .flex-control-thumbs button {
+		display: block;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .flex-control-thumbs button:focus-visible {
+		position: relative;
+		z-index: 1;
+		outline: 3px solid #fff;
+		outline-offset: -5px;
+		box-shadow: inset 0 0 0 7px #000;
+	}
+
+	.woocommerce div.product div.images.wooblocks-gallery-layout .flex-control-thumbs li img {
+		height: 100%;
+		object-fit: contain;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 
 	html {

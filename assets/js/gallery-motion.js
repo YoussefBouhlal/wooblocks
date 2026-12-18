@@ -19,6 +19,92 @@
 
 ( () => {
 	const motion = window.matchMedia( '(prefers-reduced-motion: reduce)' );
+	const frames = new WeakMap();
+	const properties = [
+		'--wooblocks-gallery-ratio',
+		'--wooblocks-gallery-columns',
+		'--wooblocks-gallery-rows',
+	];
+
+	if ( window.jQuery ) {
+		window
+			.jQuery( document )
+			.on(
+				'wc-product-gallery-before-destroy.wooblocksFrame wc-product-gallery-before-init.wooblocksFrame',
+				'.woocommerce-product-gallery',
+				( event, root ) => {
+					const product = root.closest( '.product' );
+					if ( ! product ) {
+						return;
+					}
+					if (
+						root.classList.contains( 'wooblocks-gallery-layout' ) &&
+						! frames.has( product )
+					) {
+						const values = properties.map( ( name ) =>
+							root.style.getPropertyValue( name )
+						);
+						if (
+							values.every(
+								( value ) =>
+									Number.isFinite( Number( value ) ) &&
+									Number( value ) > 0
+							)
+						) {
+							frames.set( product, values );
+						}
+					}
+					if (
+						event.type !== 'wc-product-gallery-before-init' ||
+						root.querySelector(
+							'video, .woocommerce-product-gallery__video'
+						)
+					) {
+						return;
+					}
+					const values = frames.get( product );
+					if ( values ) {
+						properties.forEach( ( name, index ) =>
+							root.style.setProperty( name, values[ index ] )
+						);
+						root.classList.add( 'wooblocks-gallery-layout' );
+					}
+				}
+			);
+		window
+			.jQuery( document )
+			.on(
+				'wc-product-gallery-after-init.wooblocksThumbnails',
+				'.woocommerce-product-gallery.wooblocks-gallery-layout',
+				( event, root ) => {
+					const list = root.querySelector( '.flex-control-thumbs' );
+					list?.querySelectorAll( 'li > img' ).forEach(
+						( image, index ) => {
+							const button = document.createElement( 'button' );
+							button.type = 'button';
+							if ( ! image.alt?.trim() ) {
+								button.setAttribute(
+									'aria-label',
+									String( index + 1 )
+								);
+								image.alt = '';
+							}
+							image.before( button );
+							button.append( image );
+							button.addEventListener( 'touchend', ( touch ) =>
+								touch.stopPropagation()
+							);
+							button.addEventListener( 'click', ( click ) => {
+								click.stopPropagation();
+								window
+									.jQuery( image )
+									.trigger( 'flexslider-click' );
+							} );
+						}
+					);
+				}
+			);
+	}
 
 	function ReducedMotionUI( gallery, framework ) {
 		const zoomTo = gallery.zoomTo;
