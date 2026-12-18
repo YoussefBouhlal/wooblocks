@@ -448,6 +448,211 @@ movement, shared-thumbnail acceptance, the publishing post-scroll stall, fixed
 asset review, and visual acceptance remain open. This work is local and
 uncommitted; publication, checked merge, and fresh screening require approval.
 
+## Gallery Initialization Movement Attribution
+
+Run `50105517433` at merge `1fb8e3dc4ec393165eb53ae7514be50e5943180f`
+completes all 96 visits, with all four publishing jobs passing. The retained
+WooCommerce 11.3.2 baseline records detail-page anchor peaks about 72-81ms after
+DOM readiness, with the slider viewport already present. Desktop footer/tab
+movement reaches approximately 8160-10527px; mobile detail anchors reach
+4312-6191px. Cart/checkout findings peak later, around 2.1 seconds, and remain
+separate from this gallery investigation. These are peak displacements, not
+final-position differences or CLS values.
+
+On 2026-12-17, an in-memory browser probe uses installed WooCommerce 11.3.1
+styles and native FlexSlider, the current theme stylesheet, and six synthetic
+images with fixture aspect ratios. It has no WordPress/database bootstrap,
+tabs script, fonts, zoom, or variation code. Fresh Chromium contexts use the
+matrix viewports and device scale 1. The native horizontal setup expands the
+wrapper to 1200%, then waits 100ms before assigning individual slide widths.
+Three trials per width reproduce peak anchor movement of 11466px desktop and
+6506.875px mobile, even though final differences are only 8px and 23px.
+
+A one-variable control changes only that horizontal width-assignment callback
+to run synchronously, by rewriting the served script in memory. All six paired
+controls reduce peak movement to the same 8px desktop / 23px mobile final
+differences. The baseline asserts movement above 5000px; the control asserts
+below 100px, solely to distinguish this mechanism, not as acceptance limits.
+An earlier interception-fetch attempt timed out during navigation and supplies
+no comparison evidence; the successful paired trials supply scripts directly.
+
+This isolates a native setup-time expansion mechanism consistent with retained
+CI timing and magnitude, not an exact reproduction of either pinned plugin's
+full storefront. Synthetic SVGs establish geometry, not JPEG source selection.
+The remaining 8px/23px differences still fail the unchanged 2px anchor limit.
+Do not ship a vendor timer rewrite, reset initial baselines, hide this window,
+or claim that the large-spike control fixes full gallery movement. A theme-level
+correction still needs to preserve initial and final gallery/thumbnail geometry
+and native navigation before fresh pinned-version screening. Cart/checkout
+hydration, thumbnail suitability, overhead, and visual acceptance remain open.
+No runtime code, gate, deadline, Local state, or payment state changes; no new
+publication or matrix dispatch. The probe creates no files.
+
+## Local Reserved Gallery Frame Correction
+
+The initial correction opts supported default photo galleries into reserved geometry at
+the native single-product legacy-block render hook. The first image's declared
+dimensions establish the main frame ratio. Actual gallery image count and the
+native columns class establish thumbnail rows. Existing classes, inline styles,
+images, responsive attributes, and native controls remain intact. Single-image,
+malformed, multiple-gallery, video, slider-disabled, and custom-carousel-option
+cases retain their original output. Any registered native carousel-options
+filter conservatively opts out, including filters that merely preserve defaults.
+
+Scripting-enabled CSS reserves the whole gallery's aspect ratio and gives the
+main grid track a zero minimum, preventing intrinsic image heights from expanding
+it during native slider setup. Both the pre-initialization wrapper and generated
+viewport use the same frame. Images fit with `object-fit: contain`, without
+cropping; the frame remains tied to the initial image even when a taller or wider
+slide is selected. Native thumbnail rows receive corresponding space before
+controls are generated. The theme's existing image marker excludes the generated
+zoom image from these sizing rules. No vendor timer, script, gate, or deadline
+is changed, and no asset is added.
+
+The strict 2px probe initially failed before the CSS correction. After fixing an
+intrinsic grid-track expansion found by the same check, six fresh-context cases
+report zero peak footer/tab/summary movement through initialization and native
+thumbnail clicks. Both matrix widths cover square/portrait/landscape initial
+images, 6/7/2 images, and 4/3/5 columns respectively. Active slides align within
+one pixel, thumbnail counts remain correct, and no positive horizontal overflow
+is recorded. A lexical CSS-width readiness comparison timed out on fractional
+widths; the discriminating rerun uses numeric geometry tolerances rather than
+raising a deadline. Both scripting-disabled viewport checks retain all six
+visible image links. A mobile element capture corroborates the 350px square
+frame and contained portrait; the desktop capture clips the emulated viewport
+and does not establish whole-page visual acceptance.
+
+All 51 local contracts, JavaScript/CSS lint, PHP syntax, WordPress PHPCS, and
+whitespace checks pass. The existing real-core gallery regression now exercises
+hook registration, metadata, native disablement, custom-option/video opt-outs,
+count-derived rows, idempotence, and unchanged unsupported output. The native
+slider probe uses installed WooCommerce 11.3.1 and synthetic SVGs, without a
+WordPress/database bootstrap. The expanded contracts use installed WordPress
+7.1.5 and local PHP 8.5.3; the earlier WordPress 6.8 in-memory harness is no
+longer available in this terminal. Fresh supported-core/runtime CI, full variation,
+zoom/lightbox behavior, pinned commerce versions, and user visual confirmation
+remain pending. Cart/checkout movement and thumbnail source suitability are not
+corrected by this work. Changes remain local and uncommitted; publication,
+checked merge, and a new screening cycle require approval.
+
+### Native Interaction Verification And Replacement Blocker
+
+On 2026-12-18, an in-memory fixture loads installed WooCommerce 11.3.1's real
+single-product, variation, zoom, FlexSlider, PhotoSwipe, UI, and lightbox-template
+assets with the local theme stylesheet. It uses six synthetic SVGs and the
+reserved-frame metadata shape, without WordPress/database bootstrap or commerce
+requests. This is not either pinned version's complete storefront or an actual
+variation-form selection journey; the native variation-image helpers receive
+synthetic variation payloads directly.
+
+At 1280px and 390px, selecting an existing portrait image activates native slide
+one, replacing the first image with a new landscape preserves its image marker
+and contained fit, and image reset restores the original source. Recorded peak
+anchor movement is zero and the active slide aligns with the viewport. Zoom
+activation and full-frame coverage pass at both widths and in an additional
+390px touch-enabled context. Native zoom-image semantics remain empty-alt and
+aria-hidden. Real PhotoSwipe opens on image two, advances to image three, decodes
+images, closes via its close control, and returns focus to the opener. These
+three contexts record zero anchor movement, overflow, and page errors.
+
+An initial wait for an unavailable slider `started` property was a harness
+error, not evidence of a runtime failure. Numeric geometry readiness resolves
+that check. An immediate lightbox-close attempt also hit PhotoSwipe's native
+30ms control-tap gate; waiting past that documented source-code gate before the
+next control action passes, without changing runtime code or acceptance limits.
+
+Full-gallery variation replacement does not pass. The installed native updater
+replaces the entire gallery root using `gallery_images_html`; the replacement
+and reset snapshot are produced through `wc_get_product_gallery_html()`, outside
+the theme's legacy-block render hook. A synthetic payload with the same six
+images, dimensions, and columns but native unmarked root markup loses the
+layout opt-in. Native replacement then records peak footer movement of
+11596.5px desktop and 6587.7890625px mobile. A preliminary three-image mobile
+replacement also fails, at 2368.375px. The same-image control distinguishes this
+from intentional geometry changes caused by a different image count.
+
+The local correction is therefore not ready for publication. Its reserved
+layout must cover native gallery replacement and reset lifecycles, with focused
+regressions, before full variation support can be claimed. Galleries with new
+counts/aspect ratios need an explicit stable-frame design rather than a timer
+patch or baseline reset. Existing 51 real-core contracts and whitespace checks
+still pass but do not cover this browser lifecycle gap. No runtime repair,
+vendor edit, threshold change, publication, or matrix dispatch occurred during
+this verification. Pinned-version, complete variation-form, keyboard-only, and
+visual acceptance remain pending.
+
+### Local Replacement And Reset Frame Preservation
+
+On 2026-12-18, the existing gallery bridge gains delegated native
+`wc-product-gallery-before-destroy` and `wc-product-gallery-before-init`
+handlers. A product-keyed WeakMap retains the original opted-in frame's ratio,
+columns, and rows. The replacement receives these variables and its layout
+class synchronously before native slider initialization, including reset to
+the unmarked native snapshot. Unmarked unrelated products, invalid metadata,
+and video replacements do not acquire the opt-in. No additional asset or vendor
+patch is introduced; reduced-motion handling remains in the same existing file.
+
+The original frame stays constant across photo counts and aspect ratios. The
+thumbnail list has size containment and scrolling inside its reserved area;
+additional thumbnails remain reachable without growing the page. A single-image
+replacement keeps the original frame and its now-unused thumbnail space. These
+are intentional presentation choices requiring visual/ergonomic review, not a
+claim that every replacement fills the frame or uses all its space.
+
+A new lifecycle regression first fails for absent handlers, then passes for
+repeated replacement/reset, product isolation, video opt-out, invalid metadata,
+and missing product boundaries. All 52 local contracts pass, with JavaScript
+and CSS lint and whitespace checks passing. The unit regression executes the
+actual bridge with a minimal event/DOM fixture; it does not establish browser
+geometry by itself.
+
+Paired native browser controls supply that geometry evidence. At both matrix
+widths, direct native variation-image helpers replace the opted-in gallery with
+unmarked six-image markup, then 3-, 11-, and 1-image markup with different first
+image ratios; each replacement is followed by native reset. With the bridge
+disabled, peak movement reaches 33715.609375px desktop / 19326.796875px mobile
+over the sequence. With it enabled, peak footer/tab/summary movement is zero
+through the whole sequence. Native last-thumbnail clicks work, alignment stays
+within one pixel, and no positive horizontal overflow is recorded. Eleven-image
+lists scroll inside the original two-row reservation. Single-image replacements
+correctly generate no thumbnail list. No baselines or acceptance limits change.
+
+These direct-helper probes use installed WooCommerce 11.3.1 assets and synthetic SVGs, without
+WordPress/database bootstrap or temporary files. They exercise native helpers,
+not a full variation-form selection flow. This locally addresses the reproduced
+photo-gallery lifecycle blocker, but does not establish pinned-version,
+supported-core/runtime, complete keyboard, no-JavaScript-after-follow-up,
+post-replacement zoom/lightbox, or user visual acceptance. Video/custom-gallery
+fallbacks remain outside the reserved-frame guarantee. Cart/checkout movement,
+thumbnail suitability, growth/fixed overhead, and full matrix acceptance remain
+open. Changes are uncommitted; no publication, screening dispatch, Local mutation,
+or payment operation is performed.
+
+### One Reserved Thumbnail Row And Accessible Controls
+
+The final candidate reserves one thumbnail row regardless of the number of
+images. Replacement and reset keep that row; a one-photo variation leaves it
+empty without adding controls. In a local fixture with apparel photos and
+sample copy, this reduced the empty space from 176px to 88px at 390px and
+from 292px to 146px at 1280px. A six-photo gallery now scrolls to its second
+row. The photo height, summary, details, and footer stayed in place through
+native variation selection and reset at both widths.
+
+Framed photo galleries expose thumbnail buttons after native initialization.
+Tab reached all six buttons with visible focus at both widths. Space selected
+the last photo and Tab left the strip. At 390px a touch swipe scrolled the
+strip without selecting a photo; a separate tap selected the last thumbnail.
+An earlier isolated form check with the two-row frame also verified correct
+zoom and lightbox images, Escape dismissal, and focus return after native
+replacement and reset.
+
+All 53 media contracts pass with installed WordPress source, alongside PHP
+syntax and JavaScript/CSS lint. These local fixture checks do not establish
+server-rendered storefront or pinned-version acceptance. The visual evidence
+review and all six matrix jobs on the exact reviewed revision remain separate
+merge gates. Cart and checkout movement and thumbnail source suitability are
+not addressed here. No Local store data or acceptance limits changed.
+
 ## Matrix And Content
 
 - WooCommerce 11.0.2 and 11.3.2, each on WordPress 7.1.5 / PHP 8.3.

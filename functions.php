@@ -75,6 +75,83 @@ add_filter( 'woocommerce_single_product_image_thumbnail_html', 'wooblocks_galler
 add_filter( 'wp_content_img_tag', 'wooblocks_gallery_image_sizes' );
 
 /**
+ * Reserve native gallery geometry before carousel initialization.
+ *
+ * @param string $block_content Rendered block markup.
+ * @param array  $block         Parsed block data.
+ * @return string
+ */
+function wooblocks_gallery_layout( $block_content, $block ) {
+	if (
+		'single-product' !== ( $block['attrs']['template'] ?? '' ) ||
+		has_filter( 'woocommerce_single_product_carousel_options' ) ||
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Mirror WooCommerce's native enablement contract.
+		! apply_filters( 'woocommerce_single_product_flexslider_enabled', get_theme_support( 'wc-product-gallery-slider' ) )
+	) {
+		return $block_content;
+	}
+
+	$query     = array(
+		'tag_name'   => 'DIV',
+		'class_name' => 'woocommerce-product-gallery',
+	);
+	$processor = new WP_HTML_Tag_Processor( $block_content );
+	if ( ! $processor->next_tag( $query ) || $processor->has_class( 'wooblocks-gallery-layout' ) ) {
+		return $block_content;
+	}
+
+	if ( ! preg_match( '/(?:^|\s)woocommerce-product-gallery--columns-([1-9][0-9]*)(?:\s|$)/', $processor->get_attribute( 'class' ), $matches ) ) {
+		return $block_content;
+	}
+
+	$columns = (int) $matches[1];
+	$images  = new WP_HTML_Tag_Processor( $block_content );
+	$images->next_tag( $query );
+	if ( $images->next_tag( $query ) ) {
+		return $block_content;
+	}
+
+	$images = new WP_HTML_Tag_Processor( $block_content );
+	$count  = 0;
+	$width  = 0;
+	$height = 0;
+	while (
+		$images->next_tag(
+			array(
+				'tag_name'   => 'DIV',
+				'class_name' => 'woocommerce-product-gallery__image',
+			)
+		)
+	) {
+		if ( $images->has_class( 'woocommerce-product-gallery__video' ) ) {
+			return $block_content;
+		}
+		++$count;
+		if ( 1 === $count ) {
+			if ( ! $images->next_tag( 'IMG' ) || ! $images->has_class( 'wooblocks-gallery-image' ) ) {
+				return $block_content;
+			}
+			$width  = (int) $images->get_attribute( 'width' );
+			$height = (int) $images->get_attribute( 'height' );
+		}
+	}
+
+	$style = $processor->get_attribute( 'style' );
+	if ( $count < 2 || $width < 1 || $height < 1 || ( null !== $style && ! is_string( $style ) ) ) {
+		return $block_content;
+	}
+
+	$style  = rtrim( trim( (string) $style ), ';' );
+	$style .= '; --wooblocks-gallery-ratio: ' . sprintf( '%F', $width / $height );
+	$style .= '; --wooblocks-gallery-columns: ' . $columns;
+	$style .= '; --wooblocks-gallery-rows: 1;';
+	$processor->add_class( 'wooblocks-gallery-layout' );
+	$processor->set_attribute( 'style', ltrim( $style, '; ' ) );
+	return $processor->get_updated_html();
+}
+add_filter( 'render_block_woocommerce/legacy-template', 'wooblocks_gallery_layout', 10, 2 );
+
+/**
  * Load the shared storefront stylesheet.
  */
 function wooblocks_enqueue_styles() {
